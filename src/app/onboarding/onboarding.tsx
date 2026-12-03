@@ -1,20 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
-import type { Character, Choice, Credits, Movie } from "./types";
+import Link from "next/link";
+import { useRef, useState, useSyncExternalStore, useTransition, type FormEvent, type ReactNode } from "react";
+import { loadProfile, saveProfile } from "./profile-actions";
+import type { Character, Choice, Credits, Movie, Profile } from "./types";
 
 const storageKey = "reelationship:cinematic-draft:v1";
 const steps = ["Top four films", "Favorite genres", "Characters and directors", "Movie prompts", "Review"];
-type Profile = {
-  movies: Movie[];
-  genres: Choice[];
-  characters: Character[];
-  directors: Choice[];
-  hotTake: string;
-  movieNight: string;
-};
-
 const emptyProfile: Profile = { movies: [], genres: [], characters: [], directors: [], hotTake: "", movieNight: "" };
 
 function readDraft(): Profile {
@@ -229,6 +222,8 @@ function ProfileWizard() {
   const [profile, setProfile] = useState(readDraft);
   const [step, setStep] = useState(0);
   const [status, setStatus] = useState("");
+  const [accountRequired, setAccountRequired] = useState(false);
+  const [pending, startTransition] = useTransition();
   const heading = useRef<HTMLHeadingElement>(null);
 
   function update(patch: Partial<Profile>) {
@@ -251,6 +246,24 @@ function ProfileWizard() {
     }
   }
 
+  function syncProfile(operation: "load" | "save") {
+    setStatus("");
+    setAccountRequired(false);
+    startTransition(async () => {
+      try {
+        const result = operation === "load" ? await loadProfile() : await saveProfile(profile);
+        if (result.profile) {
+          setProfile(result.profile);
+          goTo(4);
+        }
+        setStatus(result.message);
+        setAccountRequired(Boolean(result.accountRequired));
+      } catch {
+        setStatus("Could not reach your account. Please try again.");
+      }
+    });
+  }
+
   const panels: ReactNode[] = [
     <MoviePicker key="movies" movies={profile.movies} update={(movies) => update({ movies })} />,
     <GenrePicker key="genres" selected={profile.genres} update={(genres) => update({ genres })} />,
@@ -269,15 +282,23 @@ function ProfileWizard() {
       <p className="eyebrow">Step {step + 1} of {steps.length}</p>
       <h2 id="onboarding-step" ref={heading} tabIndex={-1}>{steps[step]}</h2>
       {step === 0 && <p className="muted">Pick four films in the order you want them to appear.</p>}
+      {step === 0 && <div className="onboarding-actions">
+        <button className="button button-outline" disabled={pending} onClick={() => syncProfile("load")}>Load saved profile</button>
+      </div>}
       {step > 0 && step < 4 && <p className="muted">Optional. You can continue without adding anything here.</p>}
       {panels[step]}
       <div className="onboarding-actions">
-        {step > 0 && <button className="button button-outline" onClick={() => goTo(step - 1)}>Back</button>}
+        {step > 0 && <button className="button button-outline" disabled={pending} onClick={() => goTo(step - 1)}>Back</button>}
         {step < 4
-          ? <button className="button button-primary" disabled={step === 0 && profile.movies.length !== 4} onClick={() => goTo(step + 1)}>{step === 3 ? "Review profile" : "Continue"}</button>
-          : <button className="button button-primary" onClick={save}>Save draft on this device</button>}
+          ? <button className="button button-primary" disabled={pending || (step === 0 && profile.movies.length !== 4)} onClick={() => goTo(step + 1)}>{step === 3 ? "Review profile" : "Continue"}</button>
+          : <>
+            <button className="button button-primary" disabled={pending} onClick={() => syncProfile("save")}>Save private profile</button>
+            <button className="button button-outline" disabled={pending} onClick={save}>Save draft on this device</button>
+          </>}
       </div>
+      {pending && <p role="status">Connecting to your account…</p>}
       {status && <p role="status">{status}</p>}
+      {accountRequired && <div><Link className="button button-outline" href="/account">Go to account</Link></div>}
     </section>
   );
 }

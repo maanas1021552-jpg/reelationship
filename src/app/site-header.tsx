@@ -17,6 +17,7 @@ export function SiteHeader() {
         <div className="nav-links">
           <Link href="/#how-it-works">How it works</Link>
           <Link href="/#compatibility">Compatibility</Link>
+          <Link href="/account">Account</Link>
         </div>
         <Link href="/preview" className="button button-outline">Explore preview</Link>
       </nav>

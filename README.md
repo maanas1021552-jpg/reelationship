@@ -38,3 +38,22 @@ The landing page opens the profile builder at `/onboarding`. Pick four distinct 
 3. Restart `npm run dev` and open `/onboarding`. Search for **Dune** to confirm title and year distinguish the results. Pick four films, try the optional credits and prompts, then save and reload to check the draft.
 
 The movie Route Handler keeps the bearer token server-side, caches search results for one hour and genres and credits for one day, and relays TMDB rate-limit responses. Review can be used with the browser draft after setup. Movie data and posters are credited to TMDB in the onboarding footer.
+
+## Milestone 3 · Accounts and private profiles
+
+1. Create a Supabase project and enable **Email** authentication with email confirmation. Under **Authentication → URL Configuration**, set the Site URL to the exact app origin you use, such as `http://127.0.0.1:3000`.
+2. In the **Confirm signup** email template, replace `{{ .ConfirmationURL }}` in the confirmation link with `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`.
+3. Add the project URL and publishable key to the existing gitignored `.env.local`, alongside the TMDB token. Use the project's publishable key.
+
+   ```dotenv
+   SUPABASE_URL=https://your-project-ref.supabase.co
+   SUPABASE_PUBLISHABLE_KEY=your_publishable_key
+   ```
+
+4. Run [the private profiles migration](supabase/migrations/20261203000000_private_cinematic_profiles.sql) in the Supabase SQL Editor or deploy it through your migration workflow. Restart the dev server.
+
+Open **Account**, create an account, and follow the confirmation email. In onboarding, make a profile or use your existing browser draft and choose **Save private profile** on the review step. Sign out and back in, then choose **Load saved profile** on the first onboarding step. On a second account, verify that it reports no saved profile. The Account page also lets you delete the profile and its saved film selections.
+
+Supabase Auth owns email and account identity. PostgreSQL stores private preferences in `cinematic_profiles` and ordered film selections in `cinematic_favorite_movies`, keyed by stable TMDB IDs. Optional selection labels and IDs are stored together as JSON arrays. Row-level policies restrict reads and deletion to the owner. One database function replaces the four film rows and updates preferences atomically. The signup age checkbox is self-attestation. Profiles remain private in this milestone.
+
+The [SQL access checks](supabase/tests/private_cinematic_profiles.sql) can run against a disposable local Supabase database after applying the migration. They cover owner access, cross-account isolation, anonymous rejection, adult self-attestation, atomic saves, and cascade deletion.
