@@ -4,8 +4,8 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Reelationship | Find Your Cinematic Soulmate",
-    template: "%s | Reelationship",
+    default: "reelationship | Find Your Cinematic Soulmate",
+    template: "%s | reelationship",
   },
   description: "Build your cinematic identity and discover people who share your taste in films, characters, and stories.",
 };

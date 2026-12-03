@@ -1,6 +1,6 @@
-# Reelationship
+# reelationship
 
-Reelationship is a movie-based dating app in development. The goal is to help people connect through their favorite films, genres, characters, and stories.
+reelationship is a movie-based dating app in development. The goal is to help people connect through their favorite films, genres, characters, and stories.
 
 ## Milestone 1
 

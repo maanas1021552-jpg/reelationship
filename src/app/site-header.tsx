@@ -4,7 +4,7 @@ export function Brand() {
   return (
     <Link href="/" className="brand">
       <span className="brand-mark" aria-hidden="true">♥</span>
-      Reelationship<span className="brand-period" aria-hidden="true">.</span>
+      reelationship<span className="brand-period" aria-hidden="true">.</span>
     </Link>
   );
 }
