@@ -1,0 +1,290 @@
+"use client";
+
+import Image from "next/image";
+import { useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import type { Character, Choice, Credits, Movie } from "./types";
+
+const storageKey = "reelationship:cinematic-draft:v1";
+const steps = ["Top four films", "Favorite genres", "Characters and directors", "Movie prompts", "Review"];
+type Profile = {
+  movies: Movie[];
+  genres: Choice[];
+  characters: Character[];
+  directors: Choice[];
+  hotTake: string;
+  movieNight: string;
+};
+
+const emptyProfile: Profile = { movies: [], genres: [], characters: [], directors: [], hotTake: "", movieNight: "" };
+
+function readDraft(): Profile {
+  try {
+    const draft = JSON.parse(localStorage.getItem(storageKey) ?? "null");
+    if (
+      Array.isArray(draft?.movies) && draft.movies.length === 4 &&
+      draft.movies.every((movie: Movie | null) => movie && Number.isSafeInteger(movie.id) && typeof movie.title === "string") &&
+      new Set(draft.movies.map((movie: Movie) => movie.id)).size === 4 &&
+      Array.isArray(draft.genres) && Array.isArray(draft.characters) && Array.isArray(draft.directors) &&
+      typeof draft.hotTake === "string" && typeof draft.movieNight === "string"
+    ) return draft;
+  } catch {
+    // Storage can be disabled or contain an unreadable draft.
+  }
+  return emptyProfile;
+}
+
+function useMovieData<T>() {
+  const [data, setData] = useState<T>();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const [retryAt, setRetryAt] = useState(0);
+
+  async function load(params: Record<string, string>) {
+    if (Date.now() < retryAt) {
+      setError("TMDB is receiving too many requests. Wait a moment and try again.");
+      return;
+    }
+    setData(undefined);
+    setError("");
+    setPending(true);
+    try {
+      const response = await fetch(`/api/movies?${new URLSearchParams(params)}`);
+      const payload = await response.json();
+      if (response.status === 429) {
+        const retry = response.headers.get("Retry-After") ?? "30";
+        const delay = /^\d+$/.test(retry) ? Date.now() + Number(retry) * 1000 : Date.parse(retry);
+        setRetryAt(Number.isFinite(delay) ? delay : Date.now() + 30_000);
+      }
+      if (!response.ok) throw new Error(payload.error ?? "Movie data is unavailable.");
+      setData(payload);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Movie data is unavailable.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return { data, load, pending, error };
+}
+
+function Poster({ movie }: { movie: Movie }) {
+  return (
+    <div className="onboarding-poster">
+      {movie.poster && /^\/[\w-]+\.(jpe?g|png|webp)$/i.test(movie.poster) && (
+        <Image
+          src={`https://image.tmdb.org/t/p/w342${movie.poster}`}
+          width={342}
+          height={513}
+          alt=""
+          unoptimized
+        />
+      )}
+    </div>
+  );
+}
+
+function MovieTitle({ movie }: { movie: Movie }) {
+  return <span>{movie.title} <span className="muted">({movie.year || "year unavailable"})</span></span>;
+}
+
+function MoviePicker({ movies, update }: { movies: Movie[]; update: (movies: Movie[]) => void }) {
+  const [query, setQuery] = useState("");
+  const search = useMovieData<{ movies: Movie[] }>();
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (query.trim() && !search.pending) void search.load({ q: query.trim() });
+  }
+
+  return (
+    <>
+      <p aria-live="polite">{movies.length} of 4 films selected</p>
+      <ol className="movie-options">
+        {movies.map((movie) => (
+          <li key={movie.id}>
+            <Poster movie={movie} />
+            <MovieTitle movie={movie} />
+            <button type="button" className="button button-outline" onClick={() => update(movies.filter(({ id }) => id !== movie.id))} aria-label={`Remove ${movie.title}`}>Remove</button>
+          </li>
+        ))}
+      </ol>
+      <form className="movie-search" onSubmit={submit}>
+        <label htmlFor="movie-title">Movie title</label>
+        <div className="onboarding-actions">
+          <input id="movie-title" type="search" value={query} maxLength={100} required onChange={(event) => setQuery(event.target.value)} />
+          <button className="button button-outline" disabled={search.pending}>Search</button>
+        </div>
+      </form>
+      {search.pending && <p role="status">Searching movies…</p>}
+      {search.error && <p role="alert">{search.error}</p>}
+      {search.data && search.data.movies.length === 0 && <p role="status">No films found. Try a different title.</p>}
+      {search.data && (
+        <ul className="movie-options" aria-label="Search results">
+          {search.data.movies.map((movie) => {
+            const selected = movies.some(({ id }) => id === movie.id);
+            return (
+              <li key={movie.id}>
+                <Poster movie={movie} />
+                <MovieTitle movie={movie} />
+                <button type="button" className="button button-outline" disabled={selected || movies.length >= 4} onClick={() => update([...movies, movie])} aria-label={selected ? undefined : `Add ${movie.title} ${movie.year}`}>
+                  {selected ? "Selected" : "Add"}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </>
+  );
+}
+
+function Choices<T extends Choice | Character>({ label, options, selected, update }: {
+  label: string; options: T[]; selected: T[]; update: (items: T[]) => void;
+}) {
+  return (
+    <fieldset>
+      <legend>{label}</legend>
+      <ul className="choice-list">
+        {options.map((option) => {
+          const checked = selected.some(({ id }) => id === option.id);
+          return (
+            <li key={option.id}>
+              <label>
+                <input type="checkbox" checked={checked} onChange={() => update(checked ? selected.filter(({ id }) => id !== option.id) : [...selected, option])} />
+                {option.name}
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+    </fieldset>
+  );
+}
+
+function GenrePicker({ selected, update }: { selected: Choice[]; update: (genres: Choice[]) => void }) {
+  const genres = useMovieData<{ genres: Choice[] }>();
+  return (
+    <>
+      {!genres.data && <button className="button button-outline" disabled={genres.pending} onClick={() => void genres.load({ mode: "genres" })}>Load genres</button>}
+      {genres.pending && <p role="status">Loading genres…</p>}
+      {genres.error && <p role="alert">{genres.error}</p>}
+      {genres.data && <Choices label="Movie genres" options={genres.data.genres} selected={selected} update={update} />}
+    </>
+  );
+}
+
+function CreditPicker({ profile, update }: { profile: Profile; update: (patch: Partial<Profile>) => void }) {
+  const credits = useMovieData<Credits>();
+  const [movieId, setMovieId] = useState(String(profile.movies[0].id));
+  return (
+    <>
+      <form className="movie-search" onSubmit={(event) => {
+        event.preventDefault();
+        if (!credits.pending) void credits.load({ mode: "credits", id: movieId });
+      }}>
+        <label htmlFor="credit-movie">Choose a film from your top four</label>
+        <div className="onboarding-actions">
+          <select id="credit-movie" value={movieId} disabled={credits.pending} onChange={(event) => setMovieId(event.target.value)}>
+            {profile.movies.map(({ id, title, year }) => <option key={id} value={id}>{title} {year && `(${year})`}</option>)}
+          </select>
+          <button className="button button-outline" disabled={credits.pending}>Load credits</button>
+        </div>
+      </form>
+      {credits.pending && <p role="status">Loading credits…</p>}
+      {credits.error && <p role="alert">{credits.error}</p>}
+      {credits.data && (
+        <>
+          {credits.data.characters.length > 0 && <Choices label="Characters" options={credits.data.characters} selected={profile.characters} update={(characters) => update({ characters })} />}
+          {credits.data.directors.length > 0 && <Choices label="Directors" options={credits.data.directors} selected={profile.directors} update={(directors) => update({ directors })} />}
+          {!credits.data.characters.length && !credits.data.directors.length && <p role="status">No credits found for this film.</p>}
+        </>
+      )}
+      <Choices label="Your selected characters" options={profile.characters} selected={profile.characters} update={(characters) => update({ characters })} />
+      <Choices label="Your selected directors" options={profile.directors} selected={profile.directors} update={(directors) => update({ directors })} />
+    </>
+  );
+}
+
+function Review({ profile }: { profile: Profile }) {
+  const details = [
+    ["Genres", profile.genres.map(({ name }) => name).join(", ")],
+    ["Characters", profile.characters.map(({ name }) => name).join(", ")],
+    ["Directors", profile.directors.map(({ name }) => name).join(", ")],
+    ["My movie hot take", profile.hotTake.trim()],
+    ["My ideal movie night", profile.movieNight.trim()],
+  ].filter(([, value]) => value);
+
+  return (
+    <article className="profile-card" aria-label="Your cinematic profile preview">
+      <h3>Your top four films</h3>
+      <ol className="poster-grid">
+        {profile.movies.map((movie) => <li key={movie.id}><Poster movie={movie} /><p><MovieTitle movie={movie} /></p></li>)}
+      </ol>
+      {details.length > 0 && <dl className="review-details">{details.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
+    </article>
+  );
+}
+
+function ProfileWizard() {
+  const [profile, setProfile] = useState(readDraft);
+  const [step, setStep] = useState(0);
+  const [status, setStatus] = useState("");
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  function update(patch: Partial<Profile>) {
+    setProfile((current) => ({ ...current, ...patch }));
+    setStatus("");
+  }
+
+  function goTo(next: number) {
+    setStep(next);
+    setStatus("");
+    requestAnimationFrame(() => heading.current?.focus());
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(profile));
+      setStatus("Profile draft saved in this browser.");
+    } catch {
+      setStatus("This browser could not save your profile draft.");
+    }
+  }
+
+  const panels: ReactNode[] = [
+    <MoviePicker key="movies" movies={profile.movies} update={(movies) => update({ movies })} />,
+    <GenrePicker key="genres" selected={profile.genres} update={(genres) => update({ genres })} />,
+    <CreditPicker key="credits" profile={profile} update={update} />,
+    <div key="prompts" className="movie-search">
+      <label htmlFor="hot-take">My movie hot take</label>
+      <textarea id="hot-take" rows={3} maxLength={280} value={profile.hotTake} onChange={(event) => update({ hotTake: event.target.value })} />
+      <label htmlFor="movie-night">My ideal movie night</label>
+      <textarea id="movie-night" rows={3} maxLength={280} value={profile.movieNight} onChange={(event) => update({ movieNight: event.target.value })} />
+    </div>,
+    <Review key="review" profile={profile} />,
+  ];
+
+  return (
+    <section aria-labelledby="onboarding-step" className="onboarding-panel">
+      <p className="eyebrow">Step {step + 1} of {steps.length}</p>
+      <h2 id="onboarding-step" ref={heading} tabIndex={-1}>{steps[step]}</h2>
+      {step === 0 && <p className="muted">Pick four films in the order you want them to appear.</p>}
+      {step > 0 && step < 4 && <p className="muted">Optional. You can continue without adding anything here.</p>}
+      {panels[step]}
+      <div className="onboarding-actions">
+        {step > 0 && <button className="button button-outline" onClick={() => goTo(step - 1)}>Back</button>}
+        {step < 4
+          ? <button className="button button-primary" disabled={step === 0 && profile.movies.length !== 4} onClick={() => goTo(step + 1)}>{step === 3 ? "Review profile" : "Continue"}</button>
+          : <button className="button button-primary" onClick={save}>Save draft on this device</button>}
+      </div>
+      {status && <p role="status">{status}</p>}
+    </section>
+  );
+}
+
+const subscribe = () => () => {};
+
+export function Onboarding() {
+  const mounted = useSyncExternalStore(subscribe, () => true, () => false);
+  return mounted ? <ProfileWizard /> : <p role="status">Loading profile builder…</p>;
+}

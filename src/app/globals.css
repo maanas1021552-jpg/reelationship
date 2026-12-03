@@ -147,3 +147,58 @@ h1 em, h2 em { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   .button { transition: none; }
 }
+
+.onboarding { max-width: 52rem; }
+.onboarding-panel { display: grid; gap: 1rem; margin-top: 2rem; }
+.onboarding-panel h2 { font-size: clamp(1.85rem, 4vw, 2.8rem); }
+.muted, .movie-credits { color: var(--muted); }
+.onboarding-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.onboarding-panel .button:disabled { opacity: .55; cursor: not-allowed; }
+.movie-search { display: grid; gap: .5rem; }
+.movie-search :is(input, select, textarea) {
+  min-height: 48px;
+  min-width: 0;
+  padding: .6rem .75rem;
+  border: 1px solid #86606b;
+  border-radius: .5rem;
+  background: var(--panel);
+}
+.movie-search :is(input, select) { flex: 1 1 12rem; }
+.movie-search textarea { resize: vertical; }
+.movie-options { display: grid; gap: .5rem; }
+.movie-options li {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .65rem;
+  padding: .55rem;
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+.onboarding-poster {
+  overflow: hidden;
+  aspect-ratio: 2 / 3;
+  border-radius: .35rem;
+  background: linear-gradient(145deg, #50323d, #291e26);
+}
+.onboarding-poster img { width: 100%; height: 100%; object-fit: cover; }
+.choice-list { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; }
+.choice-list label {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 44px;
+  padding: .4rem .65rem;
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+  cursor: pointer;
+}
+.choice-list input { accent-color: var(--accent); }
+.review-details { display: grid; gap: .6rem; margin-top: 1rem; overflow-wrap: anywhere; }
+.review-details dt { font-weight: 700; }
+.review-details dd { color: var(--muted); }
+.movie-credits { display: grid; justify-items: start; gap: .45rem; margin-top: 3rem; font-size: .85rem; }
+.movie-credits h2 { font: 700 1rem/1.4 system-ui, sans-serif; letter-spacing: normal; }
+.movie-credits a { text-decoration: underline; }

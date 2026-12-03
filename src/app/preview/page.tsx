@@ -11,8 +11,11 @@ export default function PreviewPage() {
         <p className="eyebrow">Onboarding preview</p>
         <h1>Your cinematic <em>profile.</em></h1>
         <p>It starts with four favorite films. Your favorite genres and movie opinions give someone a little more to ask you about.</p>
-        <p>This preview uses a fictional profile and films. Building your own profile is coming in the next milestone.</p>
-        <Link href="/" className="button button-outline">Back to home</Link>
+        <p>This preview uses a fictional profile and films.</p>
+        <div className="onboarding-actions">
+          <Link href="/onboarding" className="button button-primary">Build your cinematic profile</Link>
+          <Link href="/" className="button button-outline">Back to home</Link>
+        </div>
       </div>
       <CinematicProfile />
     </main>

@@ -14,7 +14,7 @@ export default function Home() {
             <h1 id="hero-title">Find your <em>cinematic soulmate.</em></h1>
             <p className="hero-description">Lead with your four favorite films. Meet people who share your taste and break the ice with a movie you both love.</p>
             <div className="hero-actions">
-              <Link href="/preview" className="button button-primary">Preview a cinematic profile</Link>
+              <Link href="/onboarding" className="button button-primary">Build your cinematic profile</Link>
               <a href="#how-it-works" className="text-link">See how it works</a>
             </div>
           </div>
@@ -40,7 +40,7 @@ export default function Home() {
             <p className="eyebrow">Cinematic compatibility</p>
             <h2 id="compatibility-title">Start with <em>a shared scene.</em></h2>
             <p>Reelationship is designed to explain where your movie tastes overlap. A shared favorite, genre, or character can give you something specific to talk about.</p>
-            <Link className="button button-primary" href="/preview">Preview a cinematic profile</Link>
+            <Link className="button button-primary" href="/onboarding">Build your cinematic profile</Link>
           </div>
           <article className="match-card">
             <p className="eyebrow">Example match</p>
