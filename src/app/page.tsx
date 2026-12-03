@@ -1,69 +1,58 @@
-import Image from "next/image";
+import Link from "next/link";
+import { CinematicProfile } from "./cinematic-profile";
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main id="main" className="flex-1" tabIndex={-1}>
+      <section className="hero" aria-labelledby="hero-title">
+        <div className="shell hero-inner">
+          <div className="hero-art" aria-hidden="true">
+            <div className="film-strip"><span /><span /><span /></div>
+          </div>
+          <div className="hero-content">
+            <p className="eyebrow">The dating app for film lovers</p>
+            <h1 id="hero-title">Find your <em>cinematic soulmate.</em></h1>
+            <p className="hero-description">Lead with your four favorite films. Meet people who share your taste and break the ice with a movie you both love.</p>
+            <div className="hero-actions">
+              <Link href="/preview" className="button button-primary">Preview a cinematic profile</Link>
+              <a href="#how-it-works" className="text-link">See how it works</a>
+            </div>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </section>
+
+      <section className="shell section split" id="how-it-works" aria-labelledby="how-title">
+        <div className="section-copy">
+          <p className="eyebrow">How it works</p>
+          <h2 id="how-title">Your life in <em>four films.</em></h2>
+          <ol className="steps">
+            <li><h3>Pick your top four.</h3><p>Start with the films you’d happily watch again on a first date.</p></li>
+            <li><h3>Show what draws you in.</h3><p>Add favorite genres, characters, directors, and a movie take you’ll defend.</p></li>
+            <li><h3>Find common ground.</h3><p>Discover someone whose movie taste gives you a reason to start talking.</p></li>
+          </ol>
         </div>
-      </main>
-    </div>
+        <CinematicProfile />
+      </section>
+
+      <section className="compatibility" id="compatibility" aria-labelledby="compatibility-title">
+        <div className="shell section split">
+          <div className="section-copy">
+            <p className="eyebrow">Cinematic compatibility</p>
+            <h2 id="compatibility-title">Start with <em>a shared scene.</em></h2>
+            <p>Reelationship is designed to explain where your movie tastes overlap. A shared favorite, genre, or character can give you something specific to talk about.</p>
+            <Link className="button button-primary" href="/preview">Preview a cinematic profile</Link>
+          </div>
+          <article className="match-card">
+            <p className="eyebrow">Example match</p>
+            <h3>Maya <span aria-hidden="true">♥</span> and Jordan</h3>
+            <dl>
+              <div><dt>Shared favorite</dt><dd>The Last Train</dd></div>
+              <div><dt>Shared genres</dt><dd>Romance and indie drama</dd></div>
+            </dl>
+            <p className="match-prompt">“What’s a movie ending you still think about?”</p>
+          </article>
+        </div>
+      </section>
+    </main>
   );
 }
