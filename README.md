@@ -60,4 +60,4 @@ The [SQL access checks](supabase/tests/private_cinematic_profiles.sql) can run a
 
 ### Landing page design preview
 
-In the dev server, use **Cinema**, **Midnight**, or **Matinee** above the hero to compare landing page styles. The production landing page uses Cinema. The landing sections animate once when they enter the viewport and respect the operating system’s reduced-motion setting.
+Use **Landing look** and the previous/next buttons in the dev server to compare Poster Wall, End Credits, Screening Room, Cinema, Midnight, and Matinee. Poster Wall opens by default in development. The production landing page uses Cinema. Scroll motion respects the operating system’s reduced-motion setting.

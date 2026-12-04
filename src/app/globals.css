@@ -226,23 +226,22 @@ h1 em, h2 em { color: var(--accent); }
 .look-picker {
   display: flex;
   flex-wrap: wrap;
-  gap: .4rem;
+  align-items: center;
+  gap: .45rem;
   padding-block: .55rem;
-}
-.look-picker button {
-  min-height: 44px;
-  padding-inline: .9rem;
-  color: var(--muted);
-  border: 1px solid transparent;
-  border-radius: 2rem;
   font-size: .85rem;
-  cursor: pointer;
 }
-.look-picker button:hover, .look-picker button[aria-pressed="true"] {
+.look-picker label { color: var(--muted); }
+.look-picker :is(button, select) {
+  min-height: 44px;
+  padding-inline: .65rem;
   color: var(--ink);
   background: var(--panel);
-  border-color: var(--line);
+  border: 1px solid var(--line);
+  border-radius: .4rem;
+  cursor: pointer;
 }
+.look-picker :is(button, select):hover { border-color: var(--accent); }
 
 .landing[data-look="midnight"] {
   --background: #101323;
