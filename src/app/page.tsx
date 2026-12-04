@@ -29,6 +29,7 @@ export default function Home() {
           <Reveal as="div" className="section-copy" stagger>
             <h2 id="compatibility-title">Start with <em>a shared scene.</em></h2>
             <p>With cinematic compatibility, a shared favorite tells you where your tastes overlap and gives you a place to start a conversation.</p>
+            <Link href="/compatibility" className="button button-outline">Try the film taste comparison</Link>
           </Reveal>
           <Reveal as="article" className="match-card" aria-label="Example match between Maya and Jordan">
             <p>Example compatibility</p>

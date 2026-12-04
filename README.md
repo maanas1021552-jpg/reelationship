@@ -68,3 +68,16 @@ The sample profile uses archival posters marked public domain in the United Stat
 - [The Kid](https://commons.wikimedia.org/wiki/File:The_Kid_(1921)_poster.jpg)
 
 The original [TMDB logo by Travis Bell](https://commons.wikimedia.org/wiki/File:Tmdb.new.logo.svg) is used without modification under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+## Milestone 4 · Cinematic compatibility
+
+Open `/compatibility` and compare two fictional profiles. Change the scoring method to see how ranked favorites and additional preference signals affect the result. The demo accesses no accounts, records no events, and uses fictional preferences.
+
+| Method | Signals |
+| --- | --- |
+| Shared overlap | An equal-weight average of movie and genre Jaccard similarity |
+| Weighted preferences | Ranked films 55, genres 25, directors 12, and characters 8 |
+
+For each signal, Jaccard similarity is shared weight divided by union weight. The weighted method assigns ordered film picks weights of 4, 3, 2, and 1. Stable IDs define overlap, so duplicated labels and copied selections do not inflate the result. When a signal is missing from either profile, the score averages the remaining signals and reports the share of configured weight covered. Actual disagreement contributes zero. With no comparable signals, the score is absent. In persisted onboarding data, character IDs currently represent cast credits, so scoring them would compare the same credit rather than linking characters across adaptations.
+
+Run `npm test` with Node 22.18 or newer to verify scoring, cold starts, duplicate handling, symmetry, and the synthetic ordering example. Maya and Jordan tie Maya and Lee under the overlap baseline. The weighted method ranks Jordan higher because of the shared top-ranked film and additional preference evidence. This example tests the intended ordering; real-world ranking quality and mutual interest still require observed data and evaluation.
