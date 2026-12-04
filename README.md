@@ -57,3 +57,7 @@ Open **Account**, create an account, and follow the confirmation email. In onboa
 Supabase Auth owns email and account identity. PostgreSQL stores private preferences in `cinematic_profiles` and ordered film selections in `cinematic_favorite_movies`, keyed by stable TMDB IDs. Optional selection labels and IDs are stored together as JSON arrays. Row-level policies restrict reads and deletion to the owner. One database function replaces the four film rows and updates preferences atomically. The signup age checkbox is self-attestation. Profiles remain private in this milestone.
 
 The [SQL access checks](supabase/tests/private_cinematic_profiles.sql) can run against a disposable local Supabase database after applying the migration. They cover owner access, cross-account isolation, anonymous rejection, adult self-attestation, atomic saves, and cascade deletion.
+
+### Landing page design preview
+
+In the dev server, use **Cinema**, **Midnight**, or **Matinee** above the hero to compare landing page styles. The production landing page uses Cinema. The landing sections animate once when they enter the viewport and respect the operating system’s reduced-motion setting.

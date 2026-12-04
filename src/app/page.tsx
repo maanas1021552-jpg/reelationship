@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { CinematicProfile } from "./cinematic-profile";
+import { LandingInteractions } from "./landing-interactions";
 
 export default function Home() {
   return (
-    <main id="main" className="flex-1" tabIndex={-1}>
+    <LandingInteractions>
       <section className="hero" aria-labelledby="hero-title">
         <div className="shell hero-inner">
           <div className="hero-art" aria-hidden="true">
@@ -22,7 +23,7 @@ export default function Home() {
       </section>
 
       <section className="shell section split" id="how-it-works" aria-labelledby="how-title">
-        <div className="section-copy">
+        <div className="section-copy" data-reveal>
           <p className="eyebrow">How it works</p>
           <h2 id="how-title">Your life in <em>four films.</em></h2>
           <ol className="steps">
@@ -31,20 +32,20 @@ export default function Home() {
             <li><h3>Find common ground.</h3><p>Discover someone whose movie taste gives you a reason to start talking.</p></li>
           </ol>
         </div>
-        <CinematicProfile />
+        <div className="landing-card" data-reveal><CinematicProfile /></div>
       </section>
 
       <section className="compatibility" id="compatibility" aria-labelledby="compatibility-title">
         <div className="shell section split">
-          <div className="section-copy">
+          <div className="section-copy" data-reveal>
             <p className="eyebrow">Cinematic compatibility</p>
             <h2 id="compatibility-title">Start with <em>a shared scene.</em></h2>
             <p>reelationship is designed to explain where your movie tastes overlap. A shared favorite, genre, or character can give you something specific to talk about.</p>
             <Link className="button button-primary" href="/onboarding">Build your cinematic profile</Link>
           </div>
-          <article className="match-card">
+          <article className="match-card" data-reveal aria-label="Example match between Maya and Jordan">
             <p className="eyebrow">Example match</p>
-            <h3>Maya <span aria-hidden="true">♥</span> and Jordan</h3>
+            <h3>Maya <span aria-hidden="true">♥</span> Jordan</h3>
             <dl>
               <div><dt>Shared favorite</dt><dd>The Last Train</dd></div>
               <div><dt>Shared genres</dt><dd>Romance and indie drama</dd></div>
@@ -53,6 +54,6 @@ export default function Home() {
           </article>
         </div>
       </section>
-    </main>
+    </LandingInteractions>
   );
 }
