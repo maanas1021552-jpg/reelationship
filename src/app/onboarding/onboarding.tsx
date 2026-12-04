@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { Reveal } from "../scroll-motion";
 import { useRef, useState, useSyncExternalStore, useTransition, type FormEvent, type ReactNode } from "react";
 import { loadProfile, saveProfile } from "./profile-actions";
 import type { Character, Choice, Credits, Movie, Profile } from "./types";
@@ -92,7 +93,7 @@ function MoviePicker({ movies, update }: { movies: Movie[]; update: (movies: Mov
   return (
     <>
       <p aria-live="polite">{movies.length} of 4 films selected</p>
-      <ol className="movie-options">
+      {movies.length > 0 && <ol className="movie-options">
         {movies.map((movie) => (
           <li key={movie.id}>
             <Poster movie={movie} />
@@ -100,7 +101,7 @@ function MoviePicker({ movies, update }: { movies: Movie[]; update: (movies: Mov
             <button type="button" className="button button-outline" onClick={() => update(movies.filter(({ id }) => id !== movie.id))} aria-label={`Remove ${movie.title}`}>Remove</button>
           </li>
         ))}
-      </ol>
+      </ol>}
       <form className="movie-search" onSubmit={submit}>
         <label htmlFor="movie-title">Movie title</label>
         <div className="onboarding-actions">
@@ -209,10 +210,10 @@ function Review({ profile }: { profile: Profile }) {
 
   return (
     <article className="profile-card" aria-label="Your cinematic profile preview">
-      <h3>Your top four films</h3>
-      <ol className="poster-grid">
+      <Reveal as="h3">Your top four films</Reveal>
+      <Reveal as="ol" className="poster-grid" stagger>
         {profile.movies.map((movie) => <li key={movie.id}><Poster movie={movie} /><p><MovieTitle movie={movie} /></p></li>)}
-      </ol>
+      </Reveal>
       {details.length > 0 && <dl className="review-details">{details.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
     </article>
   );
@@ -279,8 +280,8 @@ function ProfileWizard() {
 
   return (
     <section aria-labelledby="onboarding-step" className="onboarding-panel">
-      <p className="eyebrow">Step {step + 1} of {steps.length}</p>
       <h2 id="onboarding-step" ref={heading} tabIndex={-1}>{steps[step]}</h2>
+      <p className="step-count">Step {step + 1} of {steps.length}</p>
       {step === 0 && <p className="muted">Pick four films in the order you want them to appear.</p>}
       {step === 0 && <div className="onboarding-actions">
         <button className="button button-outline" disabled={pending} onClick={() => syncProfile("load")}>Load saved profile</button>

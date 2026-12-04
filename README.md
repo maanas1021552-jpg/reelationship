@@ -4,9 +4,9 @@ reelationship is a movie-based dating app in development. The goal is to help pe
 
 ## Milestone 1
 
-The landing page introduces cinematic profiles and shows an example of how shared movie preferences could start a conversation. The navigation includes a read-only example at `/preview`. The profiles, films, and compatibility example are fictional. This milestone requires no API credentials or database.
+The landing page introduces cinematic profiles and shows an example of how shared movie preferences could start a conversation. The navigation includes a read-only example at `/preview`. The sample people and compatibility example are fictional. This milestone requires no API credentials or database.
 
-The existing stack uses Next.js App Router, React, TypeScript, and Tailwind CSS. The landing page and preview share typography, colors, navigation, and a cinematic profile component. The hero film strip and fictional poster designs are rendered in CSS.
+The existing stack uses Next.js App Router, React, TypeScript, and Tailwind CSS. The landing page and preview share typography, colors, navigation, and a cinematic profile component. The home and sample profile use archival film posters with sources listed below.
 
 ## Run locally
 
@@ -15,7 +15,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. Follow **How it works** and **Compatibility** to their sections, then choose **Explore preview**. On `/preview`, check that Maya’s four posters appear and **Back to home** returns to the landing page. At a narrow viewport, check that the navigation and cards fit without horizontal scrolling. Use Tab and Enter to test the skip link and navigation.
+Open http://localhost:3000. Follow **How it works** and **Compatibility** to their sections, then choose **Sample profile**. On `/preview`, check that Maya’s four posters appear and **Back to home** returns to the landing page. At a narrow viewport, check that the navigation and cards fit without horizontal scrolling. Use Tab and Enter to test the skip link and navigation.
 
 ```sh
 npm run lint
@@ -58,6 +58,13 @@ Supabase Auth owns email and account identity. PostgreSQL stores private prefere
 
 The [SQL access checks](supabase/tests/private_cinematic_profiles.sql) can run against a disposable local Supabase database after applying the migration. They cover owner access, cross-account isolation, anonymous rejection, adult self-attestation, atomic saves, and cascade deletion.
 
-### Landing page design preview
+### Film artwork
 
-Use **Landing look** and the previous/next buttons in the dev server to compare Poster Wall, End Credits, Screening Room, Cinema, Midnight, and Matinee. Poster Wall opens by default in development. The production landing page uses Cinema. Scroll motion respects the operating system’s reduced-motion setting.
+The sample profile uses archival posters marked public domain in the United States on Wikimedia Commons. On the landing page, the four posters move independently and settle into a film strip as you scroll. A page progress line and one-time section reveals respect the operating system’s reduced-motion setting.
+
+- [His Girl Friday](https://commons.wikimedia.org/wiki/File:His_Girl_Friday_(1940_poster).jpg)
+- [The General](https://commons.wikimedia.org/wiki/File:The_general_movie_poster.jpg)
+- [Night of the Living Dead](https://commons.wikimedia.org/wiki/File:Night_Of_The_Living_Dead_(1968)_-_Poster.jpg)
+- [The Kid](https://commons.wikimedia.org/wiki/File:The_Kid_(1921)_poster.jpg)
+
+The original [TMDB logo by Travis Bell](https://commons.wikimedia.org/wiki/File:Tmdb.new.logo.svg) is used without modification under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

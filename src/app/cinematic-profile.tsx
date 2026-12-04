@@ -1,33 +1,38 @@
+import Image from "next/image";
+import { Reveal } from "./scroll-motion";
+
 const films = [
-  { title: "The Last Train", artwork: "train" },
-  { title: "City of Glass", artwork: "city" },
-  { title: "Midnight Noodles", artwork: "noodles" },
-  { title: "After the Dusk", artwork: "dusk" },
+  { title: "His Girl Friday", year: 1940, poster: "friday" },
+  { title: "The General", year: 1926, poster: "general" },
+  { title: "Night of the Living Dead", year: 1968, poster: "night" },
+  { title: "The Kid", year: 1921, poster: "kid" },
 ];
 
-export function CinematicProfile() {
+export function CinematicProfile({ feature = false }: { feature?: boolean }) {
+  const FilmStrip = feature ? "ol" : PreviewFilmStrip;
+
   return (
-    <article className="profile-card" aria-label="Sample cinematic profile for Maya">
-      <header className="profile-header">
-        <span className="avatar" aria-hidden="true">M</span>
-        <div>
-          <h3>Maya, 28</h3>
-          <p>Fictional profile</p>
-        </div>
+    <article className="sample-profile" aria-label="Sample cinematic profile for Maya">
+      <header className="sample-profile-heading">
+        <h2>Maya, 28</h2>
+        <p>Sample profile</p>
       </header>
-      <h4 className="eyebrow">Top four films</h4>
-      <ul className="poster-grid">
-        {films.map(({ title, artwork }) => (
-          <li key={title}>
-            <div className={`poster poster-${artwork}`} aria-hidden="true" />
+      <FilmStrip className="sample-film-strip" aria-label="Maya’s top four films">
+        {films.map(({ title, year, poster }) => (
+          <li key={poster}>
+            <div className="sample-poster" data-film-frame={feature ? "" : undefined}>
+              <Image src={`/posters/${poster}.jpg`} alt="" fill loading={feature ? "eager" : "lazy"} sizes="(max-width: 680px) 22vw, 150px" />
+            </div>
             <p>{title}</p>
+            <span>{year}</span>
           </li>
         ))}
-      </ul>
-      <ul className="tags" aria-label="Favorite genres">
-        <li>Romance</li><li>Sci-fi</li><li>Indie drama</li>
-      </ul>
+      </FilmStrip>
       <blockquote>“Give me a quiet ending that stays with me for days.”</blockquote>
     </article>
   );
+}
+
+function PreviewFilmStrip(props: React.ComponentProps<"ol">) {
+  return <Reveal as="ol" className={props.className} aria-label={props["aria-label"]} stagger>{props.children}</Reveal>;
 }

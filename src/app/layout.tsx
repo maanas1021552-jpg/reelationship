@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
 import { Brand, SiteHeader } from "./site-header";
+import { ScrollProgress } from "./scroll-motion";
+import "@fontsource-variable/bodoni-moda/wght.css";
+import "@fontsource-variable/bodoni-moda/wght-italic.css";
+import "@fontsource-variable/geist";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -15,6 +19,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en">
       <body className="min-h-dvh flex flex-col antialiased">
         <a className="skip-link" href="#main">Skip to content</a>
+        <ScrollProgress />
         <SiteHeader />
         {children}
         <footer className="site-footer">
