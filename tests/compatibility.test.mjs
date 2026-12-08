@@ -44,3 +44,12 @@ test("a synthetic ranking case distinguishes the weighted method from the baseli
   assert.ok(scoreTaste(maya, jordan, "weighted").score > scoreTaste(maya, lee, "weighted").score);
   assert.ok(scoreTaste(maya, lee, "weighted").score > scoreTaste(maya, sam, "weighted").score);
 });
+
+test("display levels distinguish missing evidence, zero overlap, and score bands", async () => {
+  const { alignmentLevel } = await import("../src/lib/compatibility/alignment-level.ts");
+  assert.equal(alignmentLevel(null), null);
+  assert.equal(alignmentLevel(0).label, "No overlap");
+  for (const [score, level] of [[0.01, 1], [0.15, 2], [0.3999, 2], [0.4, 3], [0.7, 4], [1, 4]]) {
+    assert.equal(alignmentLevel(score).value, level);
+  }
+});

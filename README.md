@@ -73,7 +73,7 @@ The original [TMDB logo by Travis Bell](https://commons.wikimedia.org/wiki/File:
 
 ## Milestone 4 · Cinematic compatibility
 
-Open `/compatibility` and compare two fictional profiles. Change the scoring method to see how ranked favorites and additional preference signals affect the result. The demo accesses no accounts, records no events, and uses fictional preferences.
+Open `/compatibility` and compare two fictional profiles. Change the scoring method to see how ranked favorites and additional preference signals affect the overlap meter. The four filled levels mean little, some, strong, and very strong overlap. The internal cutoffs are 0.15, 0.40, and 0.70. Zero means no overlap, and an unscorable pair has no meter. The bands are descriptive and uncalibrated. The demo accesses no accounts, records no events, and uses fictional preferences.
 
 | Method | Signals |
 | --- | --- |

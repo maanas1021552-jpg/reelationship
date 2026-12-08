@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { AlignmentMeter } from "./alignment-meter";
 import { samples } from "../../lib/compatibility/samples";
 import { scoreTaste, type Model } from "../../lib/compatibility/score";
 
 const labels = { movies: "Favorite films", genres: "Genres", directors: "Directors", characters: "Characters" };
-const index = (value: number) => Math.round(value * 100);
 
 export function Comparison() {
   const [left, setLeft] = useState(0);
@@ -39,10 +39,7 @@ export function Comparison() {
       </div>
       <section className="profile-card" aria-labelledby="taste-result">
         <h2 id="taste-result">Cinematic alignment</h2>
-        <p className="taste-index" aria-live="polite">
-          {result.score === null ? "Insufficient shared preference data" : <>{index(result.score)} <span>/ 100</span></>}
-        </p>
-        <p className="muted">Comparable signals cover {index(result.coverage)}% of this method’s configured weight.</p>
+        <AlignmentMeter score={result.score} coverage={result.coverage} />
         <dl className="review-details">
           {result.breakdown.map(({ signal, similarity, shared }) => (
             <div key={signal}>
