@@ -1,0 +1,67 @@
+@media (prefers-reduced-motion: no-preference) {
+  .genre-scene-art [class^="scene-"] { animation-duration: 1.15s; animation-fill-mode: both; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
+  .scene-meet-left { animation-name: meet-left; }
+  .scene-meet-right { animation-name: meet-right; }
+  .scene-car { animation-name: car-rush; animation-timing-function: cubic-bezier(.6, .08, .82, .62) !important; }
+  .scene-portal { animation-name: gate-open; transform-origin: 220px 90px; }
+  .scene-gate-ship { animation-name: ship-cross; }
+  .scene-walk { animation-name: slow-approach; }
+  .scene-rain { animation-name: rain-fall; }
+  .scene-train { animation-name: train-depart; }
+  .scene-dancers { animation-name: dance-turn; transform-origin: 220px 144px; }
+  .scene-hammer { animation-name: hammer-call; }
+  .scene-lightning { animation-name: light-trace; stroke-dasharray: 110; }
+  .scene-roof-run, .scene-bridge-leap { animation-name: roof-vault; }
+  .scene-jump { animation-name: bridge-jump; }
+  .scene-shadow { animation-name: shadow-enter; }
+  .scene-attic { animation-name: attic-glow; }
+  .scene-fog { animation-name: fog-drift; }
+  .scene-pie { animation-name: pie-throw; }
+  .scene-splatter { animation-name: pie-splat; }
+  .scene-slip { animation-name: banana-slip; transform-origin: 198px 147px; }
+  .scene-hat { animation-name: hat-hop; transform-origin: 220px 87px; }
+  .scene-boulder { animation-name: boulder-roll; transform-origin: 213px 109px; }
+  .scene-temple-run { animation-name: temple-run; }
+  .scene-dragon { animation-name: dragon-cross; }
+  .scene-magnifier { animation-name: clue-focus; }
+  .scene-safe-dial { animation-name: safe-turn; transform-origin: 220px 91px; }
+  .scene-footprint { animation-name: track-appear; }
+  .scene-paper { animation-name: plane-glide; transform-origin: 212px 92px; }
+  .scene-lantern { animation-name: lantern-rise; }
+  .scene-rocket { animation-name: rocket-liftoff; animation-timing-function: cubic-bezier(.65, .1, .84, .6) !important; }
+  .scene-curtain-left { animation-name: curtain-left; }
+  .scene-curtain-right { animation-name: curtain-right; }
+  .scene-letter { animation-name: letter-rise; }
+}
+@keyframes meet-left { from { transform: translateX(-32px); } to { transform: translateX(0); } }
+@keyframes meet-right { from { transform: translateX(30px); } to { transform: translateX(0); } }
+@keyframes car-rush { from { transform: translateX(-230px); } to { transform: translateX(455px); } }
+@keyframes gate-open { from { transform: scale(.12); opacity: .4; } to { transform: scale(1); opacity: 1; } }
+@keyframes ship-cross { from { transform: translateX(-60px); } to { transform: translateX(57px) scale(.88); } }
+@keyframes slow-approach { from { transform: translate(-31px, 12px) scale(1.04); } to { transform: translate(0); } }
+@keyframes rain-fall { from { transform: translate(10px, -20px); opacity: .3; } to { transform: translate(-8px, 21px); opacity: .65; } }
+@keyframes train-depart { from { transform: translateX(-3px); } to { transform: translateX(-106px); } }
+@keyframes dance-turn { 0% { transform: rotate(-11deg); } 60% { transform: rotate(8deg) translateY(-4px); } 100% { transform: rotate(0); } }
+@keyframes hammer-call { from { transform: translate(-112px, 50px) rotate(-28deg); } to { transform: translate(0); } }
+@keyframes light-trace { 0%, 32% { stroke-dashoffset: 110; opacity: 0; } 68% { stroke-dashoffset: 0; opacity: .9; } 100% { opacity: .55; } }
+@keyframes roof-vault { 0% { transform: translate(-66px, 5px); } 45% { transform: translate(0, -21px); } 100% { transform: translate(52px, -7px); } }
+@keyframes bridge-jump { 0% { transform: translate(-116px, 5px) rotate(-4deg); } 55% { transform: translate(0, -20px); } 100% { transform: translate(120px, 5px); } }
+@keyframes shadow-enter { from { transform: translateX(-33px) scaleX(.7); opacity: .3; } to { transform: translateX(0); opacity: 1; } }
+@keyframes attic-glow { from { opacity: .08; } to { opacity: .75; } }
+@keyframes fog-drift { from { transform: translateX(-70px); } to { transform: translateX(22px); } }
+@keyframes pie-throw { 0% { transform: translate(-190px, 12px); } 35% { transform: translate(0, -24px) rotate(7deg); } 82% { opacity: 1; } 100% { transform: translate(116px, 17px) rotate(22deg); opacity: 0; } }
+@keyframes pie-splat { 0%, 75% { opacity: 0; } to { opacity: 1; } }
+@keyframes banana-slip { 0% { transform: translateX(-43px); } 64% { transform: translateX(14px) rotate(9deg); } 100% { transform: translateX(17px) rotate(51deg); } }
+@keyframes hat-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-36px) rotate(-28deg); } 72% { transform: translateY(-11px) rotate(12deg); } }
+@keyframes boulder-roll { from { transform: translate(-65px, -18px) rotate(-106deg) scale(.58); } to { transform: translate(29px, 6px) rotate(48deg); } }
+@keyframes temple-run { from { transform: translateX(-34px); } to { transform: translateX(53px); } }
+@keyframes dragon-cross { 0% { transform: translate(-132px, 15px); } 54% { transform: translate(44px, -13px); } 100% { transform: translate(137px, -3px); } }
+@keyframes clue-focus { from { transform: translate(-63px, -19px); } to { transform: translate(10px, 4px); } }
+@keyframes safe-turn { from { transform: rotate(-145deg); } to { transform: rotate(30deg); } }
+@keyframes track-appear { from { opacity: 0; } to { opacity: 1; } }
+@keyframes plane-glide { 0% { transform: translate(-124px, 34px) rotate(-12deg); } 50% { transform: translate(0, -12px); } 100% { transform: translate(122px, -29px) rotate(5deg); } }
+@keyframes lantern-rise { from { transform: translateY(27px); opacity: .55; } to { transform: translateY(-35px); opacity: 1; } }
+@keyframes rocket-liftoff { from { transform: translateY(15px); } to { transform: translateY(-96px); } }
+@keyframes curtain-left { to { transform: translateX(-117px); } }
+@keyframes curtain-right { to { transform: translateX(117px); } }
+@keyframes letter-rise { from { transform: translateY(27px); } to { transform: translateY(-19px); } }

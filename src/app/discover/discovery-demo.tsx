@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { AlignmentMeter } from "../compatibility/alignment-meter";
+import { AlignmentSummary } from "../compatibility/alignment-summary";
 import { decide, getCandidates, getMatches, type Decision, type Decisions } from "../../lib/compatibility/discovery";
 import { samples } from "../../lib/compatibility/samples";
 
@@ -61,7 +61,7 @@ export function DiscoveryDemo() {
               </div>
               <div>
                 <h3>Cinematic alignment</h3>
-                <AlignmentMeter score={candidate.alignment.score} coverage={candidate.alignment.coverage} />
+                <AlignmentSummary alignment={candidate.alignment} pair={`${viewer}:${candidate.id}`} />
                 <p className="muted">{shared.length ? `Shared films: ${shared.join(", ")}` : "No shared favorites"}</p>
               </div>
             </div>

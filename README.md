@@ -73,7 +73,7 @@ The original [TMDB logo by Travis Bell](https://commons.wikimedia.org/wiki/File:
 
 ## Milestone 4 · Cinematic compatibility
 
-Open `/compatibility` and compare two fictional profiles. Change the scoring method to see how ranked favorites and additional preference signals affect the overlap meter. The four filled levels mean little, some, strong, and very strong overlap. The internal cutoffs are 0.15, 0.40, and 0.70. Zero means no overlap, and an unscorable pair has no meter. The bands are descriptive and uncalibrated. The demo accesses no accounts, records no events, and uses fictional preferences.
+Open `/compatibility` and compare two fictional profiles. Change the scoring method to see how ranked favorites and additional preference signals affect the overlap label. The internal cutoffs are 0.15, 0.40, and 0.70. Zero means no overlap. The bands are descriptive and uncalibrated. The demo accesses no accounts, records no events, and uses fictional preferences.
 
 | Method | Signals |
 | --- | --- |
@@ -89,3 +89,13 @@ Run `npm test` with Node 22.18 or newer to verify scoring, cold starts, duplicat
 Open `/discover` to browse as one of four fictional profiles. Candidates are ordered by the weighted compatibility score. A pass or like removes that candidate from the current profile’s queue. To try a match, browse as Maya and like Jordan, then switch to Jordan and like Maya. Matches appear for both profiles. All choices are in memory for the current page visit. **Reset demo** clears them.
 
 This demo uses no Supabase data and writes no account or interaction records. Real discovery remains pending live Auth checks, profile visibility and eligibility rules, blocking, and database-backed interaction policies.
+
+### Public Letterboxd favorites
+
+In the profile builder, **Import from Letterboxd** accepts a username or full public profile URL when configured. It reads the ordered Four Favorites, previews them, and applies the selected films to the top four when confirmed. A film needs a unique title-and-year match from TMDB. Unmatched films can be searched for manually. Import does not create a reelationship account.
+
+[Letterboxd API access](https://letterboxd.com/api-beta/access/) is by application. Once approved, add `LETTERBOXD_CLIENT_ID` and `LETTERBOXD_CLIENT_SECRET` to `.env.local` alongside `TMDB_READ_ACCESS_TOKEN` and restart the app. The importer uses the [documented public API flow](https://api-docs.letterboxd.com/). Letterboxd sign-in would require an authorized identity integration.
+
+### Shared-genre scenes
+
+Comparison and discovery cycle through 26 illustrated scenes across nine genre families. Comparison examples include **Sam + Avery** for sci-fi, **Maya + Jordan** for romance, and **Casey + Avery** for action. Use **Next scene** to advance through their shared genres. Reduced motion shows a still illustration. Unsupported or unshared genres do not produce a scene.

@@ -1,9 +1,26 @@
 "use client";
 
 import { useState } from "react";
-import { AlignmentMeter } from "./alignment-meter";
-import { samples } from "../../lib/compatibility/samples";
+import { AlignmentSummary } from "./alignment-summary";
+import { samples as demoProfiles } from "../../lib/compatibility/samples";
 import { scoreTaste, type Model } from "../../lib/compatibility/score";
+
+const samples = [...demoProfiles, {
+  id: "casey",
+  name: "Casey",
+  taste: {
+    ...demoProfiles[0].taste,
+    genres: [...demoProfiles[0].taste.genres, { id: "action", name: "Action" }],
+    movies: [...demoProfiles[0].taste.movies.slice(0, 3), { id: "bttf", title: "Back to the Future" }],
+  },
+}, {
+  id: "avery",
+  name: "Avery",
+  taste: {
+    ...demoProfiles[2].taste,
+    genres: [...demoProfiles[2].taste.genres, { id: "action", name: "Action" }],
+  },
+}];
 
 const labels = { movies: "Favorite films", genres: "Genres", directors: "Directors", characters: "Characters" };
 
@@ -39,7 +56,7 @@ export function Comparison() {
       </div>
       <section className="profile-card" aria-labelledby="taste-result">
         <h2 id="taste-result">Cinematic alignment</h2>
-        <AlignmentMeter score={result.score} coverage={result.coverage} />
+        <AlignmentSummary alignment={result} pair={`${samples[left].id}:${samples[right].id}`} />
         <dl className="review-details">
           {result.breakdown.map(({ signal, similarity, shared }) => (
             <div key={signal}>

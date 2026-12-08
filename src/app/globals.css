@@ -228,14 +228,14 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .taste-intro { margin-top: var(--space-4); max-width: 50ch; }
 .taste-controls { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--space-3); }
 .taste-controls label { display: grid; align-content: start; gap: var(--space-2); }
-.alignment-meter { display: grid; gap: var(--space-2); margin-block: var(--space-3); max-width: 23rem; }
-.alignment-meter-track { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-1); }
-.alignment-meter-track span { height: .5rem; border: 1px solid var(--line); }
-.alignment-meter-track span[data-filled="true"] { background: var(--accent); border-color: var(--accent); }
-.alignment-meter > p:first-of-type { font-weight: 650; }
-@media (forced-colors: active) {
-  .alignment-meter-track span[data-filled="true"] { background: Highlight; forced-color-adjust: none; }
-}
+.alignment-summary { display: grid; gap: var(--space-2); margin-block: var(--space-3); }
+.alignment-summary > p:first-child { font-weight: 650; }
+.genre-reel { min-width: 0; margin: var(--space-2) 0 0; }
+.genre-scene-art { display: block; width: 100%; height: auto; overflow: hidden; }
+.genre-reel-caption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); padding-block: var(--space-2); }
+.genre-reel-caption p:first-child { font-size: .8rem; }
+.genre-reel-caption p:last-child { font-weight: 600; }
+.genre-reel-caption .button { white-space: nowrap; }
 .compatibility .button-outline { border-color: #d6a59f; }
 .compatibility .button-outline:hover { color: var(--accent); border-color: var(--panel); }
 .compatibility :focus-visible { outline-color: var(--panel); }
@@ -253,3 +253,8 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .discovery-notice:empty { margin-bottom: calc(-1 * var(--space-3)); }
 .discovery-notice { color: var(--accent); font-weight: 650; }
 .discovery-matches :is(p, ul) { margin-top: var(--space-2); }
+
+.letterboxd-import { border-block: 1px solid var(--line); padding-block: var(--space-2); }
+.letterboxd-import summary { font-weight: 650; cursor: pointer; }
+.letterboxd-import :is(form, p, .letterboxd-preview) { margin-top: var(--space-3); }
+.letterboxd-preview ol { list-style: decimal; padding-inline-start: var(--space-4); margin-bottom: var(--space-3); }

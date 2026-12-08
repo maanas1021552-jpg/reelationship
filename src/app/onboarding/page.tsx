@@ -8,7 +8,7 @@ export default function OnboardingPage() {
   return (
     <main id="main" className="shell section onboarding flex-1" tabIndex={-1}>
       <h1>Your cinematic <em>profile.</em></h1>
-      <Onboarding />
+      <Onboarding letterboxdEnabled={Boolean(process.env.LETTERBOXD_CLIENT_ID?.trim() && process.env.LETTERBOXD_CLIENT_SECRET?.trim())} />
       <footer className="movie-credits">
         <h2>Movie data credits</h2>
         <a href="https://www.themoviedb.org">

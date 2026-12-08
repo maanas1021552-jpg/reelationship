@@ -27,7 +27,7 @@ function readDraft(): Profile {
   return emptyProfile;
 }
 
-function useMovieData<T>() {
+function useMovieData<T>(endpoint = "/api/movies") {
   const [data, setData] = useState<T>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -35,14 +35,14 @@ function useMovieData<T>() {
 
   async function load(params: Record<string, string>) {
     if (Date.now() < retryAt) {
-      setError("TMDB is receiving too many requests. Wait a moment and try again.");
+      setError("Too many requests. Wait a moment and try again.");
       return;
     }
     setData(undefined);
     setError("");
     setPending(true);
     try {
-      const response = await fetch(`/api/movies?${new URLSearchParams(params)}`);
+      const response = await fetch(`${endpoint}?${new URLSearchParams(params)}`);
       const payload = await response.json();
       if (response.status === 429) {
         const retry = response.headers.get("Retry-After") ?? "30";
@@ -81,7 +81,52 @@ function MovieTitle({ movie }: { movie: Movie }) {
   return <span>{movie.title} <span className="muted">({movie.year || "year unavailable"})</span></span>;
 }
 
-function MoviePicker({ movies, update }: { movies: Movie[]; update: (movies: Movie[]) => void }) {
+function LetterboxdImporter({ hasMovies, enabled, update }: { hasMovies: boolean; enabled: boolean; update: (movies: Movie[]) => void }) {
+  const [profile, setProfile] = useState("");
+  const [notice, setNotice] = useState("");
+  const lookup = useMovieData<{ selections: { title: string; year: string; movie: Movie | null }[] }>("/api/letterboxd");
+  const selections = lookup.data?.selections ?? [];
+  const movies = [...new Map(selections.flatMap(({ movie }) => movie ? [[movie.id, movie] as const] : [])).values()];
+
+  return (
+    <details className="letterboxd-import">
+      <summary>Import from Letterboxd</summary>
+      {enabled ? (
+        <>
+          <form className="movie-search" onSubmit={(event) => {
+            event.preventDefault();
+            setNotice("");
+            if (profile.trim() && !lookup.pending) void lookup.load({ profile: profile.trim() });
+          }}>
+            <label htmlFor="letterboxd-profile">Public profile URL or username</label>
+            <div className="onboarding-actions">
+              <input id="letterboxd-profile" type="search" value={profile} maxLength={200} required onChange={(event) => setProfile(event.target.value)} />
+              <button className="button button-outline" disabled={lookup.pending}>Find favorites</button>
+            </div>
+          </form>
+          {lookup.pending && <p role="status">Loading Letterboxd favorites…</p>}
+          {lookup.error && <p role="alert">{lookup.error}</p>}
+          {selections.length > 0 && !notice && (
+            <div className="letterboxd-preview">
+              <ol>
+                {selections.map(({ title, year, movie }, index) => (
+                  <li key={index}>{title}{year && ` (${year})`}{!movie && " · Search for this film manually"}</li>
+                ))}
+              </ol>
+              {movies.length > 0 && <button className="button button-primary" type="button" onClick={() => {
+                update(movies);
+                setNotice(`Added ${movies.length} ${movies.length === 1 ? "film" : "films"} in Letterboxd order.`);
+              }}>{hasMovies ? "Replace my selected films" : "Use these films"}</button>}
+            </div>
+          )}
+          {notice && <p role="status">{notice}</p>}
+        </>
+      ) : <p className="muted">This import needs an approved Letterboxd API connection. You can pick your films below.</p>}
+    </details>
+  );
+}
+
+function MoviePicker({ movies, update, letterboxdEnabled }: { movies: Movie[]; update: (movies: Movie[]) => void; letterboxdEnabled: boolean }) {
   const [query, setQuery] = useState("");
   const search = useMovieData<{ movies: Movie[] }>();
 
@@ -102,6 +147,7 @@ function MoviePicker({ movies, update }: { movies: Movie[]; update: (movies: Mov
           </li>
         ))}
       </ol>}
+      <LetterboxdImporter hasMovies={movies.length > 0} enabled={letterboxdEnabled} update={update} />
       <form className="movie-search" onSubmit={submit}>
         <label htmlFor="movie-title">Movie title</label>
         <div className="onboarding-actions">
@@ -219,7 +265,7 @@ function Review({ profile }: { profile: Profile }) {
   );
 }
 
-function ProfileWizard() {
+function ProfileWizard({ letterboxdEnabled }: { letterboxdEnabled: boolean }) {
   const [profile, setProfile] = useState(readDraft);
   const [step, setStep] = useState(0);
   const [status, setStatus] = useState("");
@@ -266,7 +312,7 @@ function ProfileWizard() {
   }
 
   const panels: ReactNode[] = [
-    <MoviePicker key="movies" movies={profile.movies} update={(movies) => update({ movies })} />,
+    <MoviePicker key="movies" movies={profile.movies} letterboxdEnabled={letterboxdEnabled} update={(movies) => update({ movies })} />,
     <GenrePicker key="genres" selected={profile.genres} update={(genres) => update({ genres })} />,
     <CreditPicker key="credits" profile={profile} update={update} />,
     <div key="prompts" className="movie-search">
@@ -306,7 +352,7 @@ function ProfileWizard() {
 
 const subscribe = () => () => {};
 
-export function Onboarding() {
+export function Onboarding({ letterboxdEnabled }: { letterboxdEnabled: boolean }) {
   const mounted = useSyncExternalStore(subscribe, () => true, () => false);
-  return mounted ? <ProfileWizard /> : <p role="status">Loading profile builder…</p>;
+  return mounted ? <ProfileWizard letterboxdEnabled={letterboxdEnabled} /> : <p role="status">Loading profile builder…</p>;
 }

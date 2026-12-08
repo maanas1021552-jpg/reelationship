@@ -1,3 +1,7 @@
+import type { scoreTaste } from "./score";
+
+export type Alignment = ReturnType<typeof scoreTaste>;
+
 const levels = ["No overlap", "Little overlap", "Some overlap", "Strong overlap", "Very strong overlap"] as const;
 
 export function alignmentLevel(score: number | null) {
