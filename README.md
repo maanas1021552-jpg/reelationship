@@ -41,6 +41,8 @@ The movie Route Handler keeps the bearer token server-side, caches search result
 
 ## Milestone 3 · Accounts and private profiles
 
+**Testing checkpoint.** The local signup form opened with the Supabase configuration. Live signup, email confirmation, sign-out, and sign-in are deferred. Continue discovery development with fictional profiles and simulated interactions. Resume the live account checks before enabling discovery for real users.
+
 1. Create a Supabase project and enable **Email** authentication with email confirmation. Under **Authentication → URL Configuration**, set the Site URL to the exact app origin you use, such as `http://127.0.0.1:3000`.
 2. In the **Confirm signup** email template, replace `{{ .ConfirmationURL }}` in the confirmation link with `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`.
 3. Add the project URL and publishable key to the existing gitignored `.env.local`, alongside the TMDB token. Use the project's publishable key.
@@ -81,3 +83,9 @@ Open `/compatibility` and compare two fictional profiles. Change the scoring met
 For each signal, Jaccard similarity is shared weight divided by union weight. The weighted method assigns ordered film picks weights of 4, 3, 2, and 1. Stable IDs define overlap, so duplicated labels and copied selections do not inflate the result. When a signal is missing from either profile, the score averages the remaining signals and reports the share of configured weight covered. Actual disagreement contributes zero. With no comparable signals, the score is absent. In persisted onboarding data, character IDs currently represent cast credits, so scoring them would compare the same credit rather than linking characters across adaptations.
 
 Run `npm test` with Node 22.18 or newer to verify scoring, cold starts, duplicate handling, symmetry, and the synthetic ordering example. Maya and Jordan tie Maya and Lee under the overlap baseline. The weighted method ranks Jordan higher because of the shared top-ranked film and additional preference evidence. This example tests the intended ordering; real-world ranking quality and mutual interest still require observed data and evaluation.
+
+## Milestone 5 · Discovery demo
+
+Open `/discover` to browse as one of four fictional profiles. Candidates are ordered by the weighted compatibility score. A pass or like removes that candidate from the current profile’s queue. To try a match, browse as Maya and like Jordan, then switch to Jordan and like Maya. Matches appear for both profiles. All choices are in memory for the current page visit. **Reset demo** clears them.
+
+This demo uses no Supabase data and writes no account or interaction records. Real discovery remains pending live Auth checks, profile visibility and eligibility rules, blocking, and database-backed interaction policies.

@@ -233,3 +233,17 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .compatibility .button-outline { border-color: #d6a59f; }
 .compatibility .button-outline:hover { color: var(--accent); border-color: var(--panel); }
 .compatibility :focus-visible { outline-color: var(--panel); }
+
+.discovery-link { margin-top: var(--space-4); }
+.discovery-controls { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+.discovery-controls > div { display: grid; gap: var(--space-2); }
+.discovery-controls label { font-weight: 600; }
+.discovery-card { padding-block: var(--space-4); border-block: 1px solid var(--line); }
+.discovery-card-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); }
+.discovery-taste { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-4); margin-block: var(--space-4); }
+.discovery-taste h3, .discovery-matches li { font-weight: 650; }
+.discovery-taste ol { list-style: decimal; padding-inline-start: 1.45rem; margin-top: var(--space-2); }
+.discovery-taste li { padding-block: var(--space-1); }
+.discovery-notice:empty { margin-bottom: calc(-1 * var(--space-3)); }
+.discovery-notice { color: var(--accent); font-weight: 650; }
+.discovery-matches :is(p, ul) { margin-top: var(--space-2); }
