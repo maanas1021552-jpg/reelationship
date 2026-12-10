@@ -1,8 +1,6 @@
 import type { Movie } from "../app/onboarding/types";
 
-type SearchData = {
-  results: { id: number; title: string; release_date?: string; poster_path: string | null }[];
-};
+type TmdbMovie = { id: number; title: string; release_date?: string; poster_path: string | null; adult?: boolean };
 
 export class MovieApiError extends Error {
   readonly status: number;
@@ -31,18 +29,28 @@ export async function tmdb<T>(path: string, revalidate: number): Promise<T> {
   if (response.status === 401 || response.status === 403) {
     throw new MovieApiError(503, "TMDB rejected the configured read access token.");
   }
+  if (response.status === 404) throw new MovieApiError(404, "TMDB could not find this film.");
   if (!response.ok) throw new MovieApiError(502, "TMDB could not load these results. Try again.");
   return response.json();
+}
+
+function toMovie({ id, title, release_date, poster_path }: TmdbMovie): Movie {
+  return { id, title, year: release_date?.slice(0, 4) ?? "", poster: poster_path };
+}
+
+export async function movieById(id: number): Promise<Movie | null> {
+  try {
+    const film = await tmdb<TmdbMovie>(`movie/${id}?language=en-US`, 86400);
+    return film.id === id && !film.adult ? toMovie(film) : null;
+  } catch (error) {
+    if (error instanceof MovieApiError && error.status === 404) return null;
+    throw error;
+  }
 }
 
 export async function searchMovies(query: string, year?: string): Promise<Movie[]> {
   const search = new URLSearchParams({ query, include_adult: "false", language: "en-US" });
   if (year) search.set("year", year);
-  const { results } = await tmdb<SearchData>(`search/movie?${search}`, 3600);
-  return results.map(({ id, title, release_date, poster_path }) => ({
-    id,
-    title,
-    year: release_date?.slice(0, 4) ?? "",
-    poster: poster_path,
-  }));
+  const { results } = await tmdb<{ results: TmdbMovie[] }>(`search/movie?${search}`, 3600);
+  return results.map(toMovie);
 }

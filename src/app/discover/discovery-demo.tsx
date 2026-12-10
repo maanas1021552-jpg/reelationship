@@ -46,12 +46,11 @@ export function DiscoveryDemo() {
       </div>
 
       <section className="discovery-card" aria-labelledby="discovery-profile">
-        <div className="discovery-card-heading">
-          <h2 id="discovery-profile" ref={heading} tabIndex={-1}>{candidate ? candidate.name : "You’re all caught up"}</h2>
-          {candidate && <p className="muted">{candidates.length} {candidates.length === 1 ? "profile" : "profiles"} left</p>}
-        </div>
         {candidate ? (
           <>
+            <AlignmentSummary alignment={candidate.alignment} pair={`${viewer}:${candidate.id}`}>
+              <h2 id="discovery-profile" ref={heading} tabIndex={-1}>{candidate.name}</h2>
+            </AlignmentSummary>
             <div className="discovery-taste">
               <div>
                 <h3>Top four films</h3>
@@ -60,9 +59,9 @@ export function DiscoveryDemo() {
                 </ol>
               </div>
               <div>
-                <h3>Cinematic alignment</h3>
-                <AlignmentSummary alignment={candidate.alignment} pair={`${viewer}:${candidate.id}`} />
-                <p className="muted">{shared.length ? `Shared films: ${shared.join(", ")}` : "No shared favorites"}</p>
+                <h3>Shared favorites</h3>
+                <p className="muted">{shared.length ? shared.join(", ") : "No shared favorites"}</p>
+                <p className="muted">{candidates.length} {candidates.length === 1 ? "profile" : "profiles"} left</p>
               </div>
             </div>
             <div className="onboarding-actions">
@@ -70,7 +69,10 @@ export function DiscoveryDemo() {
               <button className="button button-primary" type="button" onClick={() => respond("like")}>Like</button>
             </div>
           </>
-        ) : <p className="muted">Switch profiles to try the other side, or reset to start again.</p>}
+        ) : <>
+          <h2 id="discovery-profile" ref={heading} tabIndex={-1}>You’re all caught up</h2>
+          <p className="muted">Switch profiles to try the other side, or reset to start again.</p>
+        </>}
       </section>
 
       <p role="status" className="discovery-notice">{notice}</p>

@@ -55,9 +55,10 @@ export function Comparison() {
         </label>
       </div>
       <section className="profile-card" aria-labelledby="taste-result">
-        <h2 id="taste-result">Cinematic alignment</h2>
-        <AlignmentSummary alignment={result} pair={`${samples[left].id}:${samples[right].id}`} />
-        <dl className="review-details">
+        <AlignmentSummary alignment={result} pair={`${samples[left].id}:${samples[right].id}`}>
+          <h2 id="taste-result">{samples[left].name} &amp; {samples[right].name}</h2>
+        </AlignmentSummary>
+        <dl className="review-details comparison-details">
           {result.breakdown.map(({ signal, similarity, shared }) => (
             <div key={signal}>
               <dt>{labels[signal]}</dt>

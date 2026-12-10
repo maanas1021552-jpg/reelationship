@@ -65,3 +65,14 @@
 @keyframes curtain-left { to { transform: translateX(-117px); } }
 @keyframes curtain-right { to { transform: translateX(117px); } }
 @keyframes letter-rise { from { transform: translateY(27px); } to { transform: translateY(-19px); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .featured-scene .scene-car { animation-name: featured-car-rush; animation-duration: 1.65s; }
+  .featured-scene .scene-meet-left, .featured-scene .scene-meet-right { animation-duration: 1.45s; }
+  .featured-scene .scene-hammer { animation-duration: 1.35s; }
+}
+@keyframes featured-car-rush {
+  0% { transform: translateX(-620px); }
+  55% { transform: translateX(-28px); }
+  100% { transform: translateX(650px); }
+}

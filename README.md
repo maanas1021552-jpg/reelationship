@@ -24,20 +24,13 @@ npm run build
 
 ## Milestone 2 · Movie search and onboarding
 
-The landing page opens the profile builder at `/onboarding`. Pick four distinct films using TMDB search, then optionally add genres, characters and directors from your selected films, and movie prompts. Review the profile and explicitly save a draft to return to it in the same browser. The draft stays in browser storage. Letterboxd import is deferred.
+The landing page opens the profile builder at `/onboarding`. Pick four distinct films using movie search, then optionally add genres, characters and directors from your selected films, and movie prompts. Review the profile and explicitly save a draft to return to it in the same browser. The draft stays in browser storage.
 
-### Configure movie search
+### Movie catalog
 
-1. Get an API Read Access Token from your [TMDB API settings](https://www.themoviedb.org/settings/api).
-2. In the project root, add this line to the gitignored `.env.local` file and substitute your own token.
+Movie search uses [Wikidata](https://www.mediawiki.org/wiki/Wikibase/API) by default and works without an API key. Its search includes records with a unique [TMDB movie ID](https://www.wikidata.org/wiki/Property:P4947), so existing favorites stay compatible. Wikidata provides titles and release years, plus available credits. Posters are available through the optional TMDB catalog.
 
-   ```dotenv
-   TMDB_READ_ACCESS_TOKEN=your_read_access_token
-   ```
-
-3. Restart `npm run dev` and open `/onboarding`. Search for **Dune** to confirm title and year distinguish the results. Pick four films, try the optional credits and prompts, then save and reload to check the draft.
-
-The movie Route Handler keeps the bearer token server-side, caches search results for one hour and genres and credits for one day, and relays TMDB rate-limit responses. Review can be used with the browser draft after setup. Movie data and posters are credited to TMDB in the onboarding footer.
+To use TMDB, add `TMDB_READ_ACCESS_TOKEN` from your [TMDB API settings](https://www.themoviedb.org/settings/api) to the gitignored `.env.local` and restart the app. The route handler keeps the token server-side.
 
 ## Milestone 3 · Accounts and private profiles
 
@@ -45,7 +38,7 @@ The movie Route Handler keeps the bearer token server-side, caches search result
 
 1. Create a Supabase project and enable **Email** authentication with email confirmation. Under **Authentication → URL Configuration**, set the Site URL to the exact app origin you use, such as `http://127.0.0.1:3000`.
 2. In the **Confirm signup** email template, replace `{{ .ConfirmationURL }}` in the confirmation link with `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`.
-3. Add the project URL and publishable key to the existing gitignored `.env.local`, alongside the TMDB token. Use the project's publishable key.
+3. Add the project URL and publishable key to the existing gitignored `.env.local`.
 
    ```dotenv
    SUPABASE_URL=https://your-project-ref.supabase.co
@@ -92,10 +85,15 @@ This demo uses no Supabase data and writes no account or interaction records. Re
 
 ### Public Letterboxd favorites
 
-In the profile builder, **Import from Letterboxd** accepts a username or full public profile URL when configured. It reads the ordered Four Favorites, previews them, and applies the selected films to the top four when confirmed. A film needs a unique title-and-year match from TMDB. Unmatched films can be searched for manually. Import does not create a reelationship account.
+In the profile builder, open **Import from Letterboxd**, enter a public username or profile URL, and select **Open profile**. Paste the Four Favorites into reelationship in order, one `Title (Year)` per line. Select **Find films**, review the matches, and select **Use these films**. Search for any unmatched titles individually. This flow works without a Letterboxd API key or a reelationship account.
 
-[Letterboxd API access](https://letterboxd.com/api-beta/access/) is by application. Once approved, add `LETTERBOXD_CLIENT_ID` and `LETTERBOXD_CLIENT_SECRET` to `.env.local` alongside `TMDB_READ_ACCESS_TOKEN` and restart the app. The importer uses the [documented public API flow](https://api-docs.letterboxd.com/). Letterboxd sign-in would require an authorized identity integration.
+[Letterboxd API access](https://letterboxd.com/api-beta/access/) is by application. Approved projects can add `LETTERBOXD_CLIENT_ID` and `LETTERBOXD_CLIENT_SECRET` to `.env.local` and restart to enable direct import. The importer uses the [documented API flow](https://api-docs.letterboxd.com/) and looks up each film by its linked TMDB ID or by title and year.
 
 ### Shared-genre scenes
 
 Comparison and discovery cycle through 26 illustrated scenes across nine genre families. Comparison examples include **Sam + Avery** for sci-fi, **Maya + Jordan** for romance, and **Casey + Avery** for action. Use **Next scene** to advance through their shared genres. Reduced motion shows a still illustration. Unsupported or unshared genres do not produce a scene.
+
+
+### Verify the movie APIs locally
+
+With the development server running on port 3000, run `npm run check:movie-apis` to check movie search, genres, credits, and matching a pasted list of favorites. If the app has approved Letterboxd API credentials, run `npm run check:movie-apis -- your-letterboxd-username` to check direct import too.

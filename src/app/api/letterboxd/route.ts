@@ -1,5 +1,6 @@
-import { letterboxdUsername, matchFavorite, readFavorites } from "../../../lib/letterboxd-import.ts";
-import { MovieApiError, searchMovies } from "../../../lib/tmdb.ts";
+import { letterboxdUsername, linkedTmdbId, matchFavorite, readFavorites } from "../../../lib/letterboxd-import.ts";
+import { MovieApiError } from "../../../lib/tmdb.ts";
+import { catalogMovieById, searchCatalog } from "../../../lib/movie-catalog.ts";
 
 const api = "https://api.letterboxd.com/api/v0";
 const errorResponse = (error: string, status: number, headers?: HeadersInit) => Response.json({ error }, { status, headers });
@@ -43,8 +44,8 @@ export async function GET(request: Request) {
 
     const favorites = readFavorites(await member.json());
     if (!favorites.length) return errorResponse("This profile has no film favorites available to import.", 404);
-    const selections = await Promise.all(favorites.map(async ({ lid, title, year }) => {
-      if (!title || !year) {
+    const selections = await Promise.all(favorites.map(async ({ lid, title, year, tmdbId }) => {
+      if (!tmdbId && (!title || !year)) {
         const details = await fetch(`${api}/production/${lid}`, {
           headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
           signal,
@@ -53,10 +54,12 @@ export async function GET(request: Request) {
           const film = await details.json();
           if (typeof film.name === "string" && film.name.trim()) title = film.name.trim();
           if (Number.isInteger(film.releaseYear)) year = String(film.releaseYear);
+          tmdbId = linkedTmdbId(film.links);
         }
       }
-      const movie = title && year ? matchFavorite({ title, year }, await searchMovies(title, year)) : null;
-      return { title: title || "Unavailable favorite", year, movie };
+      const movie = tmdbId ? await catalogMovieById(tmdbId)
+        : title && year ? matchFavorite({ title, year }, await searchCatalog(title, year)) : null;
+      return { title: title || movie?.title || "Unavailable favorite", year: year || movie?.year || "", movie };
     }));
     return Response.json({ selections });
   } catch (error) {

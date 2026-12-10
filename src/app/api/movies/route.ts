@@ -1,6 +1,9 @@
 import type { Choice } from "../../onboarding/types";
 
-import { MovieApiError, searchMovies, tmdb } from "@/lib/tmdb";
+import { MovieApiError, tmdb } from "@/lib/tmdb";
+import { searchCatalog, usesTmdb } from "@/lib/movie-catalog";
+import { catalogGenres, wikidataCredits } from "@/lib/wikidata-movies";
+import { matchFavorite, parsePastedFavorites } from "@/lib/letterboxd-import";
 
 type CreditData = {
   cast: { credit_id: string; character: string }[];
@@ -12,8 +15,19 @@ export async function GET(request: Request) {
   const mode = params.get("mode") ?? "search";
 
   try {
+    if (mode === "favorites") {
+      const input = params.get("titles") ?? "";
+      const favorites = input.length <= 450 ? parsePastedFavorites(input) : null;
+      if (!favorites) return Response.json({ error: "Enter one to four films, one per line, in the format Title (Year)." }, { status: 400 });
+      const selections = await Promise.all(favorites.map(async (favorite) => ({
+        ...favorite,
+        movie: matchFavorite(favorite, await searchCatalog(favorite.title, favorite.year)),
+      })));
+      return Response.json({ selections });
+    }
+
     if (mode === "genres") {
-      return Response.json(await tmdb<{ genres: Choice[] }>("genre/movie/list?language=en", 86400));
+      return Response.json(usesTmdb() ? await tmdb<{ genres: Choice[] }>("genre/movie/list?language=en", 86400) : { genres: catalogGenres });
     }
 
     if (mode === "credits") {
@@ -21,6 +35,8 @@ export async function GET(request: Request) {
       if (!Number.isSafeInteger(id) || id < 1) {
         return Response.json({ error: "Choose a valid movie." }, { status: 400 });
       }
+
+      if (!usesTmdb()) return Response.json(await wikidataCredits(id));
 
       const { cast, crew } = await tmdb<CreditData>(`movie/${id}/credits?language=en-US`, 86400);
       const directors = new Map(crew.filter(({ job }) => job === "Director").map(({ id, name }) => [id, { id, name }]));
@@ -42,7 +58,7 @@ export async function GET(request: Request) {
       return Response.json({ error: "Enter a movie title up to 100 characters." }, { status: 400 });
     }
 
-    return Response.json({ movies: await searchMovies(query) });
+    return Response.json({ movies: await searchCatalog(query) });
   } catch (error) {
     if (error instanceof MovieApiError) {
       return Response.json({ error: error.message }, {

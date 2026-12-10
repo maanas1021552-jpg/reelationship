@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { letterboxdUsername } from "@/lib/letterboxd-import";
 import { Reveal } from "../scroll-motion";
 import { useRef, useState, useSyncExternalStore, useTransition, type FormEvent, type ReactNode } from "react";
 import { loadProfile, saveProfile } from "./profile-actions";
@@ -83,45 +84,58 @@ function MovieTitle({ movie }: { movie: Movie }) {
 
 function LetterboxdImporter({ hasMovies, enabled, update }: { hasMovies: boolean; enabled: boolean; update: (movies: Movie[]) => void }) {
   const [profile, setProfile] = useState("");
+  const [titles, setTitles] = useState("");
   const [notice, setNotice] = useState("");
-  const lookup = useMovieData<{ selections: { title: string; year: string; movie: Movie | null }[] }>("/api/letterboxd");
+  const username = letterboxdUsername(profile);
+  const lookup = useMovieData<{ selections: { title: string; year: string; movie: Movie | null }[] }>(enabled ? "/api/letterboxd" : "/api/movies");
   const selections = lookup.data?.selections ?? [];
   const movies = [...new Map(selections.flatMap(({ movie }) => movie ? [[movie.id, movie] as const] : [])).values()];
 
   return (
     <details className="letterboxd-import">
       <summary>Import from Letterboxd</summary>
-      {enabled ? (
-        <>
-          <form className="movie-search" onSubmit={(event) => {
-            event.preventDefault();
-            setNotice("");
-            if (profile.trim() && !lookup.pending) void lookup.load({ profile: profile.trim() });
-          }}>
-            <label htmlFor="letterboxd-profile">Public profile URL or username</label>
-            <div className="onboarding-actions">
-              <input id="letterboxd-profile" type="search" value={profile} maxLength={200} required onChange={(event) => setProfile(event.target.value)} />
-              <button className="button button-outline" disabled={lookup.pending}>Find favorites</button>
-            </div>
-          </form>
-          {lookup.pending && <p role="status">Loading Letterboxd favorites…</p>}
-          {lookup.error && <p role="alert">{lookup.error}</p>}
-          {selections.length > 0 && !notice && (
-            <div className="letterboxd-preview">
-              <ol>
-                {selections.map(({ title, year, movie }, index) => (
-                  <li key={index}>{title}{year && ` (${year})`}{!movie && " · Search for this film manually"}</li>
-                ))}
-              </ol>
-              {movies.length > 0 && <button className="button button-primary" type="button" onClick={() => {
-                update(movies);
-                setNotice(`Added ${movies.length} ${movies.length === 1 ? "film" : "films"} in Letterboxd order.`);
-              }}>{hasMovies ? "Replace my selected films" : "Use these films"}</button>}
-            </div>
+      <form className="movie-search" onSubmit={(event) => {
+        event.preventDefault();
+        setNotice("");
+        if (lookup.pending) return;
+        if (enabled && username) void lookup.load({ profile: username });
+        if (!enabled && titles.trim()) void lookup.load({ mode: "favorites", titles });
+      }}>
+        <label htmlFor="letterboxd-profile">Public profile URL or username{!enabled && " (optional)"}</label>
+        <div className="onboarding-actions">
+          <input id="letterboxd-profile" type="search" value={profile} maxLength={200} required={enabled} onChange={(event) => setProfile(event.target.value)} />
+          {enabled ? (
+            <button className="button button-outline" disabled={lookup.pending || !username}>Find favorites</button>
+          ) : username && (
+            <a className="button button-outline" href={`https://letterboxd.com/${username}/`} target="_blank" rel="noreferrer">Open profile</a>
           )}
-          {notice && <p role="status">{notice}</p>}
-        </>
-      ) : <p className="muted">This import needs an approved Letterboxd API connection. You can pick your films below.</p>}
+        </div>
+        {!enabled && (
+          <>
+            <label htmlFor="letterboxd-titles">Paste the favorite films in order</label>
+            <textarea id="letterboxd-titles" value={titles} rows={4} maxLength={450} required
+              placeholder={"Dune (2021)\nInterstellar (2014)"} onChange={(event) => setTitles(event.target.value)} />
+            <p className="muted">One film per line, written as Title (Year).</p>
+            <div><button className="button button-outline" disabled={lookup.pending}>Find films</button></div>
+          </>
+        )}
+      </form>
+      {lookup.pending && <p role="status">Finding favorite films…</p>}
+      {lookup.error && <p role="alert">{lookup.error}</p>}
+      {selections.length > 0 && !notice && (
+        <div className="letterboxd-preview">
+          <ol>
+            {selections.map(({ title, year, movie }, index) => (
+              <li key={index}>{title}{year && ` (${year})`}{!movie && " · Search for this film manually"}</li>
+            ))}
+          </ol>
+          {movies.length > 0 && <button className="button button-primary" type="button" onClick={() => {
+            update(movies);
+            setNotice(`Added ${movies.length} ${movies.length === 1 ? "film" : "films"} in the original order.`);
+          }}>{hasMovies ? "Replace my selected films" : "Use these films"}</button>}
+        </div>
+      )}
+      {notice && <p role="status">{notice}</p>}
     </details>
   );
 }

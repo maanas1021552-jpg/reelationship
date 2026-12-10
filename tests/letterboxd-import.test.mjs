@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { letterboxdUsername, matchFavorite, readFavorites } from "../src/lib/letterboxd-import.ts";
+import { letterboxdUsername, matchFavorite, parsePastedFavorites, readFavorites } from "../src/lib/letterboxd-import.ts";
+
+test("pasted favorites preserve order and require a year for each film", () => {
+  assert.deepEqual(parsePastedFavorites("  Dune (2021)\r\n\r\nAlien (1979) "), [
+    { title: "Dune", year: "2021" },
+    { title: "Alien", year: "1979" },
+  ]);
+  assert.equal(parsePastedFavorites("Dune (2021)\nAlien"), null);
+  assert.equal(parsePastedFavorites("Dune (2021)\n".repeat(5)), null);
+});
 
 test("profile import accepts only Letterboxd usernames and supported public profile URLs", () => {
   assert.equal(letterboxdUsername("@Example_Name"), "example_name");
@@ -58,12 +67,16 @@ test("the import route uses public profile metadata, app authorization, and orde
       return Response.json({ favoriteFilmProductions: [
         { production: { id: "one", name: "Older Film", releaseYear: 1960 } },
         { production: { id: "two" } },
+        { production: { id: "three", name: "Localized Name", links: [{ type: "tmdb", id: "501", url: "https://unused.example/film" }] } },
+        { production: { id: "four", name: "Removed Film", links: [{ type: "tmdb", id: "502" }] } },
       ] });
     }
     if (url.pathname.endsWith("/production/two")) {
       return Response.json({ name: "Newer Film", releaseYear: 2020 });
     }
     assert.equal(url.hostname, "api.themoviedb.org");
+    if (url.pathname === "/3/movie/501") return Response.json({ id: 501, title: "Canonical Name", release_date: "1999-01-01", poster_path: "/poster.jpg" });
+    if (url.pathname === "/3/movie/502") return new Response(null, { status: 404 });
     const query = url.searchParams.get("query");
     const year = url.searchParams.get("year");
     return Response.json({ results: [{ id: Number(year), title: query, release_date: year + "-01-01", poster_path: null }] });
@@ -71,6 +84,7 @@ test("the import route uses public profile metadata, app authorization, and orde
   const response = await GET(new Request("http://localhost/api/letterboxd?profile=example"));
   assert.equal(response.status, 200);
   const body = await response.json();
-  assert.deepEqual(body.selections.map(({ title, movie }) => [title, movie.id]), [["Older Film", 1960], ["Newer Film", 2020]]);
+  assert.deepEqual(body.selections.map(({ title, movie }) => [title, movie?.id]), [["Older Film", 1960], ["Newer Film", 2020], ["Localized Name", 501], ["Removed Film", undefined]]);
+  assert.equal(body.selections[2].movie.title, "Canonical Name");
   assert.ok(!JSON.stringify(body).includes("app-token"));
 });

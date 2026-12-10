@@ -1,15 +1,12 @@
 import type { ReactNode } from "react";
 import "./genre-scenes.css";
+import { FeaturedSceneArt, filmTitles } from "./featured-scene-art";
 import type { SceneId } from "../../lib/compatibility/genre-scenes";
 
 const ink = "#f3dbc0";
 
 function Person({ x, y, color = ink }: { x: number; y: number; color?: string }) {
   return <g transform={`translate(${x} ${y})`} fill={color}><circle cy="-18" r="6" /><path d="M-8-10H8L13 10H-13Z" /><path d="M-6 8v13m12-13v13" stroke={color} strokeWidth="5" /></g>;
-}
-
-function House({ x, y }: { x: number; y: number }) {
-  return <g transform={`translate(${x} ${y})`}><path d="M-84 0 0-40 84 0Z" fill="#5f3d40" /><path d="M-74 0H74V77H-74Z" fill="#f3debf" /><path d="M-30 77V19H30V77M-52 12v65m104-65v65" fill="none" stroke="#ba9680" strokeWidth="6" /><path d="M-65 12h16v22h-16zm115 0h16v22H50zM-11 38h22v39h-22z" fill="#67494a" /><path d="M-84 78H84m-75 5H-9" stroke="#c6a58d" strokeWidth="4" /></g>;
 }
 
 function Stars() {
@@ -24,22 +21,14 @@ function Mountains() {
   return <path d="M0 149 65 61 103 124 169 44 226 130 282 69 323 116 380 52 440 147V180H0Z" fill="#433747" />;
 }
 
-function drawScene({ id }: { id: SceneId }): { background: string; art: ReactNode } {
+function drawScene({ id }: { id: SceneId }): { background: string; art: ReactNode } | undefined {
   switch (id) {
-    case "space-pair":
-      return { background: "#211f39", art: <><Stars /><path d="M20 0 108 120h224L420 0M12 148h416" fill="none" stroke="#9289ba" strokeWidth="4" /><path d="M0 148h440v32H0z" fill="#34304c" /><g className="scene-meet-left"><Person x={191} y={125} color="#e1ba9c" /><path d="M186 115h3v16h-7zm10 0h-3v16h7z" fill="#533c3c" /></g><g className="scene-meet-right"><Person x={243} y={125} color="#e8dded" /><path d="M237 107q6-11 12 0" fill="#603e45" /><circle cx="236" cy="108" r="4" fill="#603e45" /><circle cx="250" cy="108" r="4" fill="#603e45" /></g><path d="m200 126 20 7 14-7" stroke="#e2c3ba" strokeWidth="3" fill="none" /></> };
-    case "time-car":
-      return { background: "#32202b", art: <><Stars /><Skyline /><path d="M0 143h440v37H0z" fill="#211d26" /><path d="M0 160h440" stroke="#ab756b" strokeDasharray="30 15" strokeWidth="2" /><g className="scene-car"><path d="M24 124h44m-59 12h45m-15 12h37" stroke="#ed8962" strokeWidth="3" /><path d="m62 128 23-9 17-17h55l25 19 35 6 9 12-6 8H61z" fill="#d9cfbc" stroke="#33252a" strokeWidth="3" /><path d="m95 119 14-12h21v15zm43 3v-15h16l18 15z" fill="#69515a" /><circle cx="91" cy="146" r="11" fill="#211d26" /><circle cx="191" cy="146" r="11" fill="#211d26" /><path d="M65 119v-10h19m121 20h17" stroke="#ef9a69" strokeWidth="3" /></g></> };
     case "ring-gate":
       return { background: "#1d2539", art: <><Stars /><circle cx="220" cy="90" r="57" fill="#242f54" stroke="#998dcd" strokeWidth="2" /><g className="scene-portal"><circle cx="220" cy="90" r="45" fill="#504779" stroke="#d5c6ef" strokeWidth="5" /><ellipse cx="220" cy="90" rx="33" ry="17" fill="#7370a6" /></g><path className="scene-gate-ship" d="m132 113 39-23-9 25-32 6 10-9z" fill="#f0cfa4" /></> };
-    case "notebook-house":
-      return { background: "#aa777c", art: <><circle cx="330" cy="35" r="26" fill="#e1b79b" /><path d="M0 116Q91 88 174 119T440 105v75H0z" fill="#596252" /><House x={270} y={69} /><path d="M236 148h53l47 32H177z" fill="#a88a75" /><g className="scene-walk"><Person x={214} y={144} color="#362934" /></g><g className="scene-rain" stroke="#ead0c4" strokeWidth="1.5">{Array.from({length:22},(_,i) => <path key={i} d={`M${i*23} ${i%4*26}l-9 17m4 48-7 15`} />)}</g></> };
     case "train-platform":
       return { background: "#654953", art: <><circle cx="338" cy="78" r="41" fill="#d69777" /><path d="M0 127h440v53H0z" fill="#322b35" /><g className="scene-train"><rect x="20" y="61" width="255" height="77" rx="13" fill="#963f4a" /><path d="M36 101h220v8H36z" fill="#d59877" />{[50,101,152,203].map(x => <rect key={x} x={x} y="73" width="34" height="23" fill="#eed5b2" />)}<path d="M40 137h207" stroke="#211d26" strokeWidth="12" /></g><Person x={329} y={138} /></> };
     case "rooftop-dance":
       return { background: "#63435e", art: <><circle cx="333" cy="47" r="31" fill="#e3ae88" /><Skyline /><path d="M0 150h440v30H0z" fill="#2a2332" /><g className="scene-dancers"><Person x={205} y={127} /><Person x={236} y={127} color="#d38386" /><path d="m209 121 10 12 13-12" stroke="#e2b39c" strokeWidth="3" fill="none" /></g></> };
-    case "hammer-stand":
-      return { background: "#4d394d", art: <><circle cx="330" cy="60" r="43" fill="#a86970" /><Mountains /><path d="M0 150h440v30H0z" fill="#292437" /><Person x={290} y={118} color="#ab78a2" /><path d="m280 111 10 4 10-4 4 19h-28z" fill="#866653" /><path d="m302 120 12-5 4 11-11 7z" fill="#d8a56f" /><Person x={177} y={128} color="#b1c1d3" /><circle cx="159" cy="132" r="13" fill="#aa5560" stroke="#f2d5bc" strokeWidth="3" /><circle cx="159" cy="132" r="6" fill="#5b657e" /><path className="scene-lightning" d="m224 13-26 37h13l-27 34" fill="none" stroke="#ffdeaa" strokeWidth="4" /><g transform="translate(181 91)"><g className="scene-hammer"><path d="M0 19 8 3" stroke="#ddb8a0" strokeWidth="5" /><rect x="1" y="-3" width="24" height="10" rx="2" fill="#e7d7c8" /></g></g></> };
     case "roof-chase":
       return { background: "#514457", art: <><Stars /><Skyline /><path d="M0 123h135v57H0zm201-16h239v73H201z" fill="#2c2534" /><g className="scene-roof-run"><Person x={168} y={112} color="#e5b58d" /></g></> };
     case "bridge-jump":
@@ -82,6 +71,8 @@ function drawScene({ id }: { id: SceneId }): { background: string; art: ReactNod
 }
 
 export function SceneArt({ id }: { id: SceneId }) {
-  const { background, art } = drawScene({ id });
-  return <svg aria-hidden="true" className="genre-scene-art" viewBox="0 0 440 180" style={{ background }}>{art}</svg>;
+  if (filmTitles[id]) return <FeaturedSceneArt id={id} />;
+  const shot = drawScene({ id });
+  if (!shot) return null;
+  return <svg aria-hidden="true" className="genre-scene-art" viewBox="0 0 440 180" preserveAspectRatio="xMidYMid slice" style={{ background: shot.background }}>{shot.art}</svg>;
 }
