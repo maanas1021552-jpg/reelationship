@@ -313,7 +313,9 @@ function Review({ profile }: { profile: Profile }) {
   );
 }
 
-function ProfileWizard({ letterboxdEnabled }: { letterboxdEnabled: boolean }) {
+type OnboardingOptions = { letterboxdEnabled: boolean; tmdbEnabled: boolean };
+
+function ProfileWizard({ letterboxdEnabled, tmdbEnabled }: OnboardingOptions) {
   const router = useRouter();
   const [profile, setProfile] = useState(() => parseDraft(readDraftText()) ?? emptyProfile);
   const [step, setStep] = useState(0);
@@ -321,7 +323,7 @@ function ProfileWizard({ letterboxdEnabled }: { letterboxdEnabled: boolean }) {
   const [accountRequired, setAccountRequired] = useState(false);
   const [pending, startTransition] = useTransition();
   const heading = useRef<HTMLHeadingElement>(null);
-  const artworkIds = profile.movies.filter((movie) => !movie.poster && movie.artwork === undefined)
+  const artworkIds = profile.movies.filter((movie) => !movie.poster && (tmdbEnabled || movie.artwork === undefined))
     .map(({ id }) => id).join(",");
 
   useEffect(() => {
@@ -337,8 +339,10 @@ function ProfileWizard({ letterboxdEnabled }: { letterboxdEnabled: boolean }) {
         ...current,
         movies: current.movies.map((movie) => {
           const fresh = byId.get(movie.id);
-          return fresh && !movie.poster && movie.artwork === undefined
-            ? { ...movie, poster: fresh.poster, artwork: fresh.artwork ?? null } : movie;
+          if (!fresh || movie.poster) return movie;
+          if (fresh.poster) return { ...movie, poster: fresh.poster };
+          if (movie.artwork === undefined) return { ...movie, artwork: fresh.artwork ?? null };
+          return movie;
         }),
       }));
     }).catch(() => { /* Keep the existing selection if artwork is unavailable. */ });
@@ -427,7 +431,7 @@ function ProfileWizard({ letterboxdEnabled }: { letterboxdEnabled: boolean }) {
 
 const subscribe = () => () => {};
 
-export function Onboarding({ letterboxdEnabled }: { letterboxdEnabled: boolean }) {
+export function Onboarding(options: OnboardingOptions) {
   const mounted = useSyncExternalStore(subscribe, () => true, () => false);
-  return mounted ? <ProfileWizard letterboxdEnabled={letterboxdEnabled} /> : <p role="status">Loading profile builder…</p>;
+  return mounted ? <ProfileWizard {...options} /> : <p role="status">Loading profile builder…</p>;
 }

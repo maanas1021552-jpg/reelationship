@@ -30,7 +30,7 @@ The landing page opens the profile builder at `/onboarding`. Pick four distinct 
 
 Movie search uses [Wikidata](https://www.mediawiki.org/wiki/Wikibase/API) by default and works without an API key. Its search includes records with a unique [TMDB movie ID](https://www.wikidata.org/wiki/Property:P4947), so existing favorites stay compatible. Film posters and title logos come from [Wikimedia Commons](https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia) where available. A typographic cover is used when the catalog lacks artwork.
 
-To use TMDB’s wider poster catalog, add either `TMDB_READ_ACCESS_TOKEN` or the shorter v3 key as `TMDB_API_KEY` from your [TMDB API settings](https://www.themoviedb.org/settings/api) to the gitignored `.env.local` and restart the app. Credentials stay server-side.
+To use TMDB’s wider poster catalog, add either `TMDB_READ_ACCESS_TOKEN` or the shorter v3 key as `TMDB_API_KEY` from your [TMDB API settings](https://www.themoviedb.org/settings/api) to the gitignored `.env.local` and restart the app. Credentials stay server-side. Reopen onboarding to load available TMDB posters for previously selected films.
 
 ## Milestone 3 · Accounts and private profiles
 
