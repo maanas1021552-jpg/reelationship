@@ -21,7 +21,7 @@ export default function OnboardingPage() {
             <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
           </>
         ) : (
-          <p>Movie metadata from <a href="https://www.wikidata.org/">Wikidata</a>. Credits appear where available.</p>
+          <p>Movie metadata from <a href="https://www.wikidata.org/">Wikidata</a>. Available artwork from <a href="https://commons.wikimedia.org/">Wikimedia Commons</a>.</p>
         )}
       </footer>
     </main>

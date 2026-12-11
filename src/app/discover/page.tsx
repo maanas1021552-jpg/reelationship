@@ -8,8 +8,8 @@ export default function DiscoverPage() {
   return (
     <main id="main" className="shell section onboarding flex-1" tabIndex={-1}>
       <h1>Discover <em>film people.</em></h1>
-      <p className="taste-intro muted">A demo with fictional profiles. Try discovery as Maya, then switch to another profile to return a like.</p>
-      <Link href="/onboarding" className="button button-outline discovery-link">Add movies to your profile</Link>
+      <p className="taste-intro muted">See how your movie taste lines up with fictional profiles. Switch between the sample profiles to try a mutual match.</p>
+      <Link href="/onboarding" className="button button-outline discovery-link">Edit your movie profile</Link>
       <DiscoveryDemo />
     </main>
   );

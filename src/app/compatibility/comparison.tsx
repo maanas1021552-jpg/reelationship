@@ -10,15 +10,15 @@ const samples = [...demoProfiles, {
   name: "Casey",
   taste: {
     ...demoProfiles[0].taste,
-    genres: [...demoProfiles[0].taste.genres, { id: "action", name: "Action" }],
-    movies: [...demoProfiles[0].taste.movies.slice(0, 3), { id: "bttf", title: "Back to the Future" }],
+    genres: [...demoProfiles[0].taste.genres, { id: 28, name: "Action" }],
+    movies: [...demoProfiles[0].taste.movies.slice(0, 3), { id: 105, title: "Back to the Future" }],
   },
 }, {
   id: "avery",
   name: "Avery",
   taste: {
     ...demoProfiles[2].taste,
-    genres: [...demoProfiles[2].taste.genres, { id: "action", name: "Action" }],
+    genres: [...demoProfiles[2].taste.genres, { id: 28, name: "Action" }],
   },
 }];
 

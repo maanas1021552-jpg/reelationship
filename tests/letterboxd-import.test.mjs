@@ -1,6 +1,23 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { zipSync, strToU8 } from "fflate";
 import { letterboxdUsername, matchFavorite, parsePastedFavorites, readFavorites } from "../src/lib/letterboxd-import.ts";
+import { readLetterboxdExport } from "../src/lib/letterboxd-export.ts";
+
+test("Letterboxd ZIP uses the pinned order and shares only film identifiers", () => {
+  const archive = zipSync({
+    "profile.csv": strToU8('Username,Email Address,Bio,Favorite Films\r\nsample,private@example.com,"two\r\nlines","https://boxd.it/Bb2, https://boxd.it/Aa1, https://letterboxd.com/film/the-matrix/, https://boxd.it/Cc3"'),
+    "watched.csv": strToU8('Date,Name,Year,Letterboxd URI\r\n2022-01-01,Dune,2021,https://boxd.it/Aa1\r\n2022-01-02,"Paris, Texas",1984,https://boxd.it/Bb2/'),
+    "deleted/profile.csv": strToU8("Favorite Films\nhttps://boxd.it/delete"),
+  });
+  assert.deepEqual(readLetterboxdExport(archive), [
+    { title: "Paris, Texas", year: "1984" },
+    { title: "Dune", year: "2021" },
+    { slug: "the-matrix" },
+    null,
+  ]);
+  assert.throws(() => readLetterboxdExport(new Uint8Array()), /Could not open this ZIP/);
+});
 
 test("pasted favorites preserve order and require a year for each film", () => {
   assert.deepEqual(parsePastedFavorites("  Dune (2021)\r\n\r\nAlien (1979) "), [

@@ -2,39 +2,30 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { letterboxdUsername } from "@/lib/letterboxd-import";
+import { parseDraft, readDraftText, saveDraft } from "@/lib/profile-draft";
 import { Reveal } from "../scroll-motion";
-import { useRef, useState, useSyncExternalStore, useTransition, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition, type FormEvent, type ReactNode } from "react";
 import { loadProfile, saveProfile } from "./profile-actions";
 import type { Character, Choice, Credits, Movie, Profile } from "./types";
 
-const storageKey = "reelationship:cinematic-draft:v1";
 const steps = ["Top four films", "Favorite genres", "Characters and directors", "Movie prompts", "Review"];
 const emptyProfile: Profile = { movies: [], genres: [], characters: [], directors: [], hotTake: "", movieNight: "" };
+const archivePosters: Partial<Record<number, string>> = {
+  3085: "/posters/friday.jpg",
+  961: "/posters/general.jpg",
+  10331: "/posters/night.jpg",
+  10098: "/posters/kid.jpg",
+};
 
-function readDraft(): Profile {
-  try {
-    const draft = JSON.parse(localStorage.getItem(storageKey) ?? "null");
-    if (
-      Array.isArray(draft?.movies) && draft.movies.length === 4 &&
-      draft.movies.every((movie: Movie | null) => movie && Number.isSafeInteger(movie.id) && typeof movie.title === "string") &&
-      new Set(draft.movies.map((movie: Movie) => movie.id)).size === 4 &&
-      Array.isArray(draft.genres) && Array.isArray(draft.characters) && Array.isArray(draft.directors) &&
-      typeof draft.hotTake === "string" && typeof draft.movieNight === "string"
-    ) return draft;
-  } catch {
-    // Storage can be disabled or contain an unreadable draft.
-  }
-  return emptyProfile;
-}
-
-function useMovieData<T>(endpoint = "/api/movies") {
+function useMovieData<T>() {
   const [data, setData] = useState<T>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [retryAt, setRetryAt] = useState(0);
 
-  async function load(params: Record<string, string>) {
+  async function load(params: Record<string, string>, endpoint = "/api/movies") {
     if (Date.now() < retryAt) {
       setError("Too many requests. Wait a moment and try again.");
       return;
@@ -63,16 +54,25 @@ function useMovieData<T>(endpoint = "/api/movies") {
 }
 
 function Poster({ movie }: { movie: Movie }) {
+  const [failedSrc, setFailedSrc] = useState("");
+  const artwork = movie.artwork;
+  const tmdb = typeof movie.poster === "string" && /^\/[\w-]+\.(jpe?g|png|webp)$/i.test(movie.poster)
+    ? `https://image.tmdb.org/t/p/w342${movie.poster}` : undefined;
+  const commons = artwork && typeof artwork.src === "string" &&
+    /^https:\/\/(?:thumb|upload)\.wikimedia\.org\/wikipedia\/commons\//.test(artwork.src) &&
+    typeof artwork.source === "string" && artwork.source.startsWith("https://commons.wikimedia.org/wiki/File:");
+  const src = tmdb ?? archivePosters[movie.id] ?? (commons ? artwork.src : undefined);
+  const visible = Boolean(src && src !== failedSrc);
+  const logo = visible && commons && src === artwork.src && artwork.kind === "logo";
   return (
-    <div className="onboarding-poster">
-      {movie.poster && /^\/[\w-]+\.(jpe?g|png|webp)$/i.test(movie.poster) && (
-        <Image
-          src={`https://image.tmdb.org/t/p/w342${movie.poster}`}
-          width={342}
-          height={513}
-          alt=""
-          unoptimized
-        />
+    <div className="movie-artwork">
+      <div className={`onboarding-poster${logo ? " onboarding-poster-logo" : ""}`} aria-hidden="true">
+        {visible && src ? (
+          <Image src={src} width={342} height={513} alt="" unoptimized onError={() => setFailedSrc(src)} />
+        ) : <span>{movie.title}</span>}
+      </div>
+      {visible && commons && src === artwork.src && (
+        <a className="movie-artwork-credit" href={artwork.source} title={artwork.credit} target="_blank" rel="noreferrer">{artwork.credit}</a>
       )}
     </div>
   );
@@ -87,9 +87,30 @@ function LetterboxdImporter({ hasMovies, enabled, update }: { hasMovies: boolean
   const [titles, setTitles] = useState("");
   const [notice, setNotice] = useState("");
   const username = letterboxdUsername(profile);
-  const lookup = useMovieData<{ selections: { title: string; year: string; movie: Movie | null }[] }>(enabled ? "/api/letterboxd" : "/api/movies");
-  const selections = lookup.data?.selections ?? [];
+  const [archivePending, setArchivePending] = useState(false);
+  const [archiveError, setArchiveError] = useState("");
+  type Import = { selections: { title: string; year: string; movie: Movie | null }[] };
+  const lookup = useMovieData<Import>();
+  const pending = archivePending || lookup.pending;
+  const selections = archivePending || archiveError ? [] : lookup.data?.selections ?? [];
   const movies = [...new Map(selections.flatMap(({ movie }) => movie ? [[movie.id, movie] as const] : [])).values()];
+
+  async function importArchive(file: File) {
+    if (pending) return;
+    setNotice("");
+    setArchiveError("");
+    setArchivePending(true);
+    try {
+      if (file.size > 20_000_000) throw new Error("Choose a Letterboxd ZIP smaller than 20 MB.");
+      const { readLetterboxdExport } = await import("@/lib/letterboxd-export");
+      const films = readLetterboxdExport(new Uint8Array(await file.arrayBuffer()));
+      await lookup.load({ mode: "letterboxd-export", films: JSON.stringify(films) });
+    } catch (error) {
+      setArchiveError(error instanceof Error ? error.message : "Could not read this Letterboxd ZIP.");
+    } finally {
+      setArchivePending(false);
+    }
+  }
 
   return (
     <details className="letterboxd-import">
@@ -97,15 +118,16 @@ function LetterboxdImporter({ hasMovies, enabled, update }: { hasMovies: boolean
       <form className="movie-search" onSubmit={(event) => {
         event.preventDefault();
         setNotice("");
-        if (lookup.pending) return;
-        if (enabled && username) void lookup.load({ profile: username });
+        setArchiveError("");
+        if (pending) return;
+        if (enabled && username) void lookup.load({ profile: username }, "/api/letterboxd");
         if (!enabled && titles.trim()) void lookup.load({ mode: "favorites", titles });
       }}>
         <label htmlFor="letterboxd-profile">Public profile URL or username{!enabled && " (optional)"}</label>
         <div className="onboarding-actions">
           <input id="letterboxd-profile" type="search" value={profile} maxLength={200} required={enabled} onChange={(event) => setProfile(event.target.value)} />
           {enabled ? (
-            <button className="button button-outline" disabled={lookup.pending || !username}>Find favorites</button>
+            <button className="button button-outline" disabled={pending || !username}>Find favorites</button>
           ) : username && (
             <a className="button button-outline" href={`https://letterboxd.com/${username}/`} target="_blank" rel="noreferrer">Open profile</a>
           )}
@@ -116,12 +138,24 @@ function LetterboxdImporter({ hasMovies, enabled, update }: { hasMovies: boolean
             <textarea id="letterboxd-titles" value={titles} rows={4} maxLength={450} required
               placeholder={"Dune (2021)\nInterstellar (2014)"} onChange={(event) => setTitles(event.target.value)} />
             <p className="muted">One film per line, written as Title (Year).</p>
-            <div><button className="button button-outline" disabled={lookup.pending}>Find films</button></div>
+            <div><button className="button button-outline" disabled={pending}>Find films</button></div>
           </>
         )}
       </form>
-      {lookup.pending && <p role="status">Finding favorite films…</p>}
-      {lookup.error && <p role="alert">{lookup.error}</p>}
+      <div className="letterboxd-export movie-search">
+        <label htmlFor="letterboxd-export">Import your Letterboxd export</label>
+        <p className="muted">Download your ZIP and choose it here to find your pinned favorites.</p>
+        <div className="onboarding-actions">
+          <a className="button button-outline" href="https://letterboxd.com/user/exportdata/" target="_blank" rel="noreferrer">Get your export</a>
+          <input id="letterboxd-export" type="file" accept=".zip,application/zip" disabled={pending} onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = "";
+            if (file) void importArchive(file);
+          }} />
+        </div>
+      </div>
+      {pending && <p role="status">Finding favorite films…</p>}
+      {(archiveError || lookup.error) && <p role="alert">{archiveError || lookup.error}</p>}
       {selections.length > 0 && !notice && (
         <div className="letterboxd-preview">
           <ol>
@@ -280,12 +314,36 @@ function Review({ profile }: { profile: Profile }) {
 }
 
 function ProfileWizard({ letterboxdEnabled }: { letterboxdEnabled: boolean }) {
-  const [profile, setProfile] = useState(readDraft);
+  const router = useRouter();
+  const [profile, setProfile] = useState(() => parseDraft(readDraftText()) ?? emptyProfile);
   const [step, setStep] = useState(0);
   const [status, setStatus] = useState("");
   const [accountRequired, setAccountRequired] = useState(false);
   const [pending, startTransition] = useTransition();
   const heading = useRef<HTMLHeadingElement>(null);
+  const artworkIds = profile.movies.filter((movie) => !movie.poster && movie.artwork === undefined)
+    .map(({ id }) => id).join(",");
+
+  useEffect(() => {
+    if (!artworkIds) return;
+    const controller = new AbortController();
+    const params = new URLSearchParams({ mode: "artwork", ids: artworkIds });
+    void fetch(`/api/movies?${params}`, { signal: controller.signal }).then(async (response) => {
+      if (!response.ok) return;
+      const { movies }: { movies: Movie[] } = await response.json();
+      const byId = new Map(movies.map((movie) => [movie.id, movie]));
+      if (controller.signal.aborted) return;
+      setProfile((current) => ({
+        ...current,
+        movies: current.movies.map((movie) => {
+          const fresh = byId.get(movie.id);
+          return fresh && !movie.poster && movie.artwork === undefined
+            ? { ...movie, poster: fresh.poster, artwork: fresh.artwork ?? null } : movie;
+        }),
+      }));
+    }).catch(() => { /* Keep the existing selection if artwork is unavailable. */ });
+    return () => controller.abort();
+  }, [artworkIds]);
 
   function update(patch: Partial<Profile>) {
     setProfile((current) => ({ ...current, ...patch }));
@@ -298,13 +356,15 @@ function ProfileWizard({ letterboxdEnabled }: { letterboxdEnabled: boolean }) {
     requestAnimationFrame(() => heading.current?.focus());
   }
 
-  function save() {
+  function save(preview = false) {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(profile));
-      setStatus("Profile draft saved in this browser.");
+      saveDraft(profile);
     } catch {
       setStatus("This browser could not save your profile draft.");
+      return;
     }
+    if (preview) router.push("/discover");
+    else setStatus("Profile draft saved in this browser.");
   }
 
   function syncProfile(operation: "load" | "save") {
@@ -354,7 +414,8 @@ function ProfileWizard({ letterboxdEnabled }: { letterboxdEnabled: boolean }) {
           ? <button className="button button-primary" disabled={pending || (step === 0 && profile.movies.length !== 4)} onClick={() => goTo(step + 1)}>{step === 3 ? "Review profile" : "Continue"}</button>
           : <>
             <button className="button button-primary" disabled={pending} onClick={() => syncProfile("save")}>Save private profile</button>
-            <button className="button button-outline" disabled={pending} onClick={save}>Save draft on this device</button>
+            <button className="button button-outline" disabled={pending} onClick={() => save()}>Save draft on this device</button>
+            <button className="button button-outline" disabled={pending} onClick={() => save(true)}>Save draft and preview matches</button>
           </>}
       </div>
       {pending && <p role="status">Connecting to your account…</p>}

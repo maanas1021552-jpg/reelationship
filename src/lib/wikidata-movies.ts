@@ -1,4 +1,5 @@
 import type { Credits, Movie } from "../app/onboarding/types";
+import { commonsArtworks, commonsFileKey, wikimediaAgent } from "./commons-artwork.ts";
 import { MovieApiError } from "./tmdb.ts";
 
 type Snak = { datavalue?: { value: unknown } };
@@ -9,8 +10,13 @@ type Entity = {
   claims?: Record<string, Claim[]>;
 };
 
-const agent = "reelationship/1.0 (https://github.com/maanas1021552-jpg/reelationship)";
 const qid = /^Q[1-9]\d*$/;
+const filmLogos: Partial<Record<number, string>> = {
+  348: "Alienmovielogo1979.png",
+  603: "The-matrix-logo.svg",
+  157336: "Interstellar film logo.png",
+  438631: "Dune 2021 logo.png",
+};
 const movieGenres = [
   [28, "Action"], [12, "Adventure"], [16, "Animation"], [35, "Comedy"], [80, "Crime"],
   [99, "Documentary"], [18, "Drama"], [10751, "Family"], [14, "Fantasy"], [36, "History"],
@@ -23,7 +29,7 @@ export const catalogGenres = movieGenres.map(([id, name]) => ({ id, name }));
 async function wikidata<T>(parameters: Record<string, string>, revalidate = 86400): Promise<T> {
   const query = new URLSearchParams({ ...parameters, format: "json" });
   const response = await fetch(`https://www.wikidata.org/w/api.php?${query}`, {
-    headers: { Accept: "application/json", "User-Agent": agent },
+    headers: { Accept: "application/json", "User-Agent": wikimediaAgent },
     next: { revalidate },
     signal: AbortSignal.timeout(8000),
   });
@@ -98,17 +104,39 @@ function asMovie(entity: Entity | undefined): Movie | null {
   return { id, title, year: firstReleaseYear(entity), poster: null };
 }
 
+async function addArtwork(results: { movie: Movie; entity: Entity }[]) {
+  const candidates = results.map(({ movie, entity }) =>
+    ([["P3383", "poster"], ["P154", "logo"]] as const).flatMap(([property, kind]) => {
+      const linked = claimValues(entity, property).find((value): value is string =>
+        typeof value === "string" && /^[^|\r\n\[\]{}<>]{1,240}\.(?:jpe?g|png|webp|svg)$/i.test(value),
+      );
+      const filename = kind === "logo" ? filmLogos[movie.id] ?? linked : linked;
+      return filename ? [{ filename, kind }] : [];
+    }),
+  );
+  const filenames = [...new Set(candidates.flatMap((list) => list.map(({ filename }) => filename)))].slice(0, 12);
+  const artworks = await commonsArtworks(filenames);
+  return results.map(({ movie }, index) => {
+    for (const { filename, kind } of candidates[index]) {
+      const artwork = artworks.get(commonsFileKey(filename));
+      if (artwork) return { ...movie, artwork: { ...artwork, kind } };
+    }
+    return { ...movie, artwork: null };
+  });
+}
+
 export async function searchWikidataMovies(query: string, year?: string): Promise<Movie[]> {
   const words = query.normalize("NFKC").replace(/[^\p{L}\p{N}\p{M}\s]+/gu, " ").trim();
   if (!words) return [];
   const ids = await itemIds(`"${words}" haswbstatement:P4947`, 24);
   const records = await entities(ids);
-  const movies = new Map<number, Movie>();
+  const movies = new Map<number, { movie: Movie; entity: Entity }>();
   for (const id of ids) {
-    const movie = asMovie(records[id]);
-    if (movie && (!year || movie.year === year)) movies.set(movie.id, movie);
+    const entity = records[id];
+    const movie = asMovie(entity);
+    if (movie && (!year || movie.year === year)) movies.set(movie.id, { movie, entity });
   }
-  return [...movies.values()];
+  return addArtwork([...movies.values()]);
 }
 
 async function findWikidataFilm(id: number) {
@@ -118,7 +146,23 @@ async function findWikidataFilm(id: number) {
 }
 
 export async function wikidataMovieById(id: number): Promise<Movie | null> {
-  return asMovie(await findWikidataFilm(id));
+  const entity = await findWikidataFilm(id);
+  const movie = asMovie(entity);
+  if (!movie || !entity) return null;
+  const [result] = await addArtwork([{ movie, entity }]);
+  return result;
+}
+
+export async function wikidataMovieByLetterboxdSlug(slug: string): Promise<Movie | null> {
+  const ids = await itemIds(`haswbstatement:P6127=${slug}`, 5);
+  const records = await entities(ids);
+  const matches = Object.values(records).flatMap((entity) => {
+    const movie = asMovie(entity);
+    return movie && claimValues(entity, "P6127").includes(slug) ? [{ movie, entity }] : [];
+  });
+  if (matches.length !== 1) return null;
+  const [result] = await addArtwork(matches);
+  return result;
 }
 
 export async function wikidataCredits(id: number): Promise<Credits> {

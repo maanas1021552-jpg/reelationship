@@ -1,8 +1,8 @@
 import type { Choice } from "../../onboarding/types";
 
 import { MovieApiError, tmdb } from "@/lib/tmdb";
-import { searchCatalog, usesTmdb } from "@/lib/movie-catalog";
-import { catalogGenres, wikidataCredits } from "@/lib/wikidata-movies";
+import { catalogMovieById, searchCatalog, usesTmdb } from "@/lib/movie-catalog";
+import { catalogGenres, wikidataCredits, wikidataMovieByLetterboxdSlug } from "@/lib/wikidata-movies";
 import { matchFavorite, parsePastedFavorites } from "@/lib/letterboxd-import";
 
 type CreditData = {
@@ -15,6 +15,38 @@ export async function GET(request: Request) {
   const mode = params.get("mode") ?? "search";
 
   try {
+    if (mode === "artwork") {
+      const ids = (params.get("ids") ?? "").split(",").map(Number);
+      if (ids.length > 4 || ids.some((id) => !Number.isSafeInteger(id) || id < 1)) {
+        return Response.json({ error: "Choose up to four valid movie IDs." }, { status: 400 });
+      }
+      const movies = await Promise.allSettled([...new Set(ids)].map(catalogMovieById));
+      return Response.json({ movies: movies.flatMap((result) => result.status === "fulfilled" && result.value ? [result.value] : []) });
+    }
+
+    if (mode === "letterboxd-export") {
+      const input = params.get("films") ?? "";
+      let films: unknown;
+      try { films = input.length <= 2000 ? JSON.parse(input) : null; } catch { films = null; }
+      if (!Array.isArray(films) || films.length < 1 || films.length > 4) {
+        return Response.json({ error: "Choose an export with up to four pinned favorites." }, { status: 400 });
+      }
+      const selections = await Promise.all(films.map(async (film, index) => {
+        if (typeof film?.slug === "string" && /^[a-z0-9_-]{1,150}$/.test(film.slug)) {
+          const linked = await wikidataMovieByLetterboxdSlug(film.slug);
+          const movie = linked && usesTmdb() ? await catalogMovieById(linked.id) ?? linked : linked;
+          return { title: movie?.title ?? `Favorite #${index + 1}`, year: movie?.year ?? "", movie };
+        }
+        if (typeof film?.title === "string" && film.title.length <= 100 && film.title.trim() &&
+            typeof film.year === "string" && /^\d{4}$/.test(film.year)) {
+          const favorite = { title: film.title.trim(), year: film.year };
+          return { ...favorite, movie: matchFavorite(favorite, await searchCatalog(favorite.title, favorite.year)) };
+        }
+        return { title: `Favorite #${index + 1}`, year: "", movie: null };
+      }));
+      return Response.json({ selections });
+    }
+
     if (mode === "favorites") {
       const input = params.get("titles") ?? "";
       const favorites = input.length <= 450 ? parsePastedFavorites(input) : null;

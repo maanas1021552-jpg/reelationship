@@ -1,9 +1,7 @@
-import { movieById, searchMovies } from "./tmdb.ts";
+import { movieById, searchMovies, usesTmdb } from "./tmdb.ts";
 import { searchWikidataMovies, wikidataMovieById } from "./wikidata-movies.ts";
 
-export function usesTmdb() {
-  return Boolean(process.env.TMDB_READ_ACCESS_TOKEN?.trim());
-}
+export { usesTmdb };
 
 export function searchCatalog(query: string, year?: string) {
   return usesTmdb() ? searchMovies(query, year) : searchWikidataMovies(query, year);

@@ -13,12 +13,19 @@ export class MovieApiError extends Error {
   }
 }
 
+export function usesTmdb() {
+  return Boolean(process.env.TMDB_READ_ACCESS_TOKEN?.trim() || process.env.TMDB_API_KEY?.trim());
+}
+
 export async function tmdb<T>(path: string, revalidate: number): Promise<T> {
   const token = process.env.TMDB_READ_ACCESS_TOKEN?.trim();
-  if (!token) throw new MovieApiError(503, "Movie search needs a TMDB read access token. See the setup steps in the README.");
+  const key = process.env.TMDB_API_KEY?.trim();
+  if (!token && !key) throw new MovieApiError(503, "Movie search needs TMDB credentials. See the setup steps in the README.");
+  const url = new URL(`https://api.themoviedb.org/3/${path}`);
+  if (!token && key) url.searchParams.set("api_key", key);
 
-  const response = await fetch(`https://api.themoviedb.org/3/${path}`, {
-    headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+  const response = await fetch(url.toString(), {
+    headers: token ? { Authorization: `Bearer ${token}`, Accept: "application/json" } : { Accept: "application/json" },
     next: { revalidate },
     signal: AbortSignal.timeout(8000),
   });
@@ -27,7 +34,7 @@ export async function tmdb<T>(path: string, revalidate: number): Promise<T> {
     throw new MovieApiError(429, "TMDB is receiving too many requests. Wait a moment and try again.", response.headers.get("Retry-After") ?? "30");
   }
   if (response.status === 401 || response.status === 403) {
-    throw new MovieApiError(503, "TMDB rejected the configured read access token.");
+    throw new MovieApiError(503, "TMDB rejected the configured credentials.");
   }
   if (response.status === 404) throw new MovieApiError(404, "TMDB could not find this film.");
   if (!response.ok) throw new MovieApiError(502, "TMDB could not load these results. Try again.");

@@ -163,8 +163,34 @@ h1 em, h2 em { font-weight: 550; }
   border-block-end: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
-.onboarding-poster { overflow: hidden; aspect-ratio: 2 / 3; background: #ded0c0; }
+.onboarding-poster {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 2 / 3;
+  container-type: inline-size;
+  background: #28211e;
+  color: #f2e4ce;
+}
 .onboarding-poster img { width: 100%; height: 100%; object-fit: cover; }
+.onboarding-poster span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  padding-inline: 8cqi;
+  font-size: clamp(.46rem, 12cqi, 1.4rem);
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.onboarding-poster-logo { background: #e7dacb; }
+.onboarding-poster-logo img { object-fit: contain; padding: 8%; }
+.movie-artwork-credit { display: block; margin-top: .2rem; font-size: .625rem; overflow-wrap: anywhere; }
+.movie-options .movie-artwork-credit { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.letterboxd-export { margin-block-start: var(--space-3); padding-block-start: var(--space-3); border-block-start: 1px solid var(--line); }
+.letterboxd-export input { max-width: 100%; }
 .choice-list { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
 .choice-list label {
   display: flex;

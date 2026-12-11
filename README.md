@@ -28,9 +28,9 @@ The landing page opens the profile builder at `/onboarding`. Pick four distinct 
 
 ### Movie catalog
 
-Movie search uses [Wikidata](https://www.mediawiki.org/wiki/Wikibase/API) by default and works without an API key. Its search includes records with a unique [TMDB movie ID](https://www.wikidata.org/wiki/Property:P4947), so existing favorites stay compatible. Wikidata provides titles and release years, plus available credits. Posters are available through the optional TMDB catalog.
+Movie search uses [Wikidata](https://www.mediawiki.org/wiki/Wikibase/API) by default and works without an API key. Its search includes records with a unique [TMDB movie ID](https://www.wikidata.org/wiki/Property:P4947), so existing favorites stay compatible. Film posters and title logos come from [Wikimedia Commons](https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia) where available. A typographic cover is used when the catalog lacks artwork.
 
-To use TMDB, add `TMDB_READ_ACCESS_TOKEN` from your [TMDB API settings](https://www.themoviedb.org/settings/api) to the gitignored `.env.local` and restart the app. The route handler keeps the token server-side.
+To use TMDB’s wider poster catalog, add either `TMDB_READ_ACCESS_TOKEN` or the shorter v3 key as `TMDB_API_KEY` from your [TMDB API settings](https://www.themoviedb.org/settings/api) to the gitignored `.env.local` and restart the app. Credentials stay server-side.
 
 ## Milestone 3 · Accounts and private profiles
 
@@ -81,9 +81,13 @@ Run `npm test` with Node 22.18 or newer to verify scoring, cold starts, duplicat
 
 Open `/discover` to browse as one of four fictional profiles. Candidates are ordered by the weighted compatibility score. A pass or like removes that candidate from the current profile’s queue. To try a match, browse as Maya and like Jordan, then switch to Jordan and like Maya. Matches appear for both profiles. All choices are in memory for the current page visit. **Reset demo** clears them.
 
+From onboarding, choose **Save draft and preview matches** to rank the fictional profiles against your browser draft. Discovery uses the draft’s ordered films, genres, and directors and shows the shared preferences. Select **Your draft** under **Browse as** to return to that view. Mutual matches are simulated between fictional profiles.
+
 This demo uses no Supabase data and writes no account or interaction records. Real discovery remains pending live Auth checks, profile visibility and eligibility rules, blocking, and database-backed interaction policies.
 
 ### Public Letterboxd favorites
+
+For your own account, [download the Letterboxd data export](https://letterboxd.com/user/exportdata/) and select the ZIP under **Import from Letterboxd**. reelationship reads the archive in the browser, resolves the pinned favorites in their original order, and previews the result before applying it. Only film titles, years, or film slugs are sent to the catalog. A favorite whose short link has no matching film record in the export can be added through movie search.
 
 In the profile builder, open **Import from Letterboxd**, enter a public username or profile URL, and select **Open profile**. Paste the Four Favorites into reelationship in order, one `Title (Year)` per line. Select **Find films**, review the matches, and select **Use these films**. Search for any unmatched titles individually. This flow works without a Letterboxd API key or a reelationship account.
 

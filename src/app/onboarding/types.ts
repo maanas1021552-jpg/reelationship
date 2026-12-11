@@ -1,8 +1,16 @@
+export type MovieArtwork = {
+  src: string;
+  source: string;
+  credit: string;
+  kind: "poster" | "logo";
+};
+
 export type Movie = {
   id: number;
   title: string;
   year: string;
   poster: string | null;
+  artwork?: MovieArtwork | null;
 };
 
 export type Choice = { id: number; name: string };

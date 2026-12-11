@@ -1,24 +1,35 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AlignmentSummary } from "../compatibility/alignment-summary";
-import { decide, getCandidates, getMatches, type Decision, type Decisions } from "../../lib/compatibility/discovery";
+import { decide, draftViewer, getCandidates, getMatches, type Decision, type Decisions } from "../../lib/compatibility/discovery";
 import { samples } from "../../lib/compatibility/samples";
+import { parseDraft, readDraftText, subscribeToDraft } from "../../lib/profile-draft";
+
+const readServerDraft = () => null;
 
 export function DiscoveryDemo() {
-  const [viewer, setViewer] = useState(samples[0].id);
+  const rawDraft = useSyncExternalStore(subscribeToDraft, readDraftText, readServerDraft);
+  const draft = useMemo(() => parseDraft(rawDraft) ?? undefined, [rawDraft]);
+  const [chosenViewer, setViewer] = useState<string>();
+  const viewer = chosenViewer && (chosenViewer !== draftViewer || draft)
+    ? chosenViewer : draft ? draftViewer : samples[0].id;
+  const browsingAsDraft = viewer === draftViewer;
   const [decisions, setDecisions] = useState<Decisions>({});
   const [notice, setNotice] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
   const currentViewer = samples.find(({ id }) => id === viewer);
-  const candidates = getCandidates(viewer, decisions);
+  const candidates = getCandidates(viewer, decisions, draft);
   const candidate = candidates[0];
   const matches = getMatches(viewer, decisions);
-  const shared = candidate?.alignment.breakdown.find(({ signal }) => signal === "movies")?.shared ?? [];
+  const shared = new Map(candidate?.alignment.breakdown.map(({ signal, shared }) => [signal, shared]));
+  const films = shared.get("movies") ?? [];
+  const genres = shared.get("genres") ?? [];
+  const directors = shared.get("directors") ?? [];
 
   function respond(choice: Decision) {
     if (!candidate) return;
-    const next = decide(decisions, viewer, candidate.id, choice);
+    const next = decide(decisions, viewer, candidate.id, choice, draft);
     if (next === decisions) return;
     const matched = getMatches(viewer, next).some(({ id }) => id === candidate.id);
     setDecisions(next);
@@ -36,6 +47,7 @@ export function DiscoveryDemo() {
             setViewer(event.target.value);
             setNotice("");
           }}>
+            {draft && <option value={draftViewer}>Your draft</option>}
             {samples.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
           </select>
         </div>
@@ -60,7 +72,9 @@ export function DiscoveryDemo() {
               </div>
               <div>
                 <h3>Shared favorites</h3>
-                <p className="muted">{shared.length ? shared.join(", ") : "No shared favorites"}</p>
+                <p className="muted">{films.length ? films.join(", ") : "No shared favorites"}</p>
+                {genres.length > 0 && <p className="muted">Shared genres · {genres.join(", ")}</p>}
+                {directors.length > 0 && <p className="muted">Shared directors · {directors.join(", ")}</p>}
                 <p className="muted">{candidates.length} {candidates.length === 1 ? "profile" : "profiles"} left</p>
               </div>
             </div>
@@ -71,16 +85,16 @@ export function DiscoveryDemo() {
           </>
         ) : <>
           <h2 id="discovery-profile" ref={heading} tabIndex={-1}>You’re all caught up</h2>
-          <p className="muted">Switch profiles to try the other side, or reset to start again.</p>
+          <p className="muted">{browsingAsDraft ? "Reset to see the sample profiles again." : "Switch profiles to try the other side, or reset to start again."}</p>
         </>}
       </section>
 
       <p role="status" className="discovery-notice">{notice}</p>
-      <section className="discovery-matches" aria-labelledby="discovery-matches">
+      {!browsingAsDraft && <section className="discovery-matches" aria-labelledby="discovery-matches">
         <h2 id="discovery-matches">{currentViewer?.name}’s matches</h2>
         {matches.length ? <ul>{matches.map(({ id, name }) => <li key={id}>{name}</li>)}</ul> :
           <p className="muted">A match appears here after both profiles like each other.</p>}
-      </section>
+      </section>}
     </div>
   );
 }
