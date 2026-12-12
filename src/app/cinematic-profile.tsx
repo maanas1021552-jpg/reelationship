@@ -12,7 +12,7 @@ export function CinematicProfile({ feature = false }: { feature?: boolean }) {
   const FilmStrip = feature ? "ol" : PreviewFilmStrip;
 
   return (
-    <article className="sample-profile" aria-label="Sample cinematic profile for Maya">
+    <article className={feature ? "sample-profile sample-profile-feature" : "sample-profile"} aria-label="Sample cinematic profile for Maya">
       <header className="sample-profile-heading">
         <h2>Maya, 28</h2>
         <p>Sample profile</p>
@@ -21,7 +21,7 @@ export function CinematicProfile({ feature = false }: { feature?: boolean }) {
         {films.map(({ title, year, poster }) => (
           <li key={poster}>
             <div className="sample-poster" data-film-frame={feature ? "" : undefined}>
-              <Image src={`/posters/${poster}.jpg`} alt="" fill loading={feature ? "eager" : "lazy"} sizes="(max-width: 680px) 22vw, 150px" />
+              <Image src={`/posters/${poster}.jpg`} alt="" fill loading={feature ? "eager" : "lazy"} sizes="(max-width: 480px) 38vw, (max-width: 820px) 22vw, 150px" />
             </div>
             <p>{title}</p>
             <span>{year}</span>

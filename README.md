@@ -6,7 +6,7 @@ reelationship is a movie-based dating app in development. The goal is to help pe
 
 The landing page introduces cinematic profiles and shows an example of how shared movie preferences could start a conversation. The navigation includes a read-only example at `/preview`. The sample people and compatibility example are fictional. This milestone requires no API credentials or database.
 
-The existing stack uses Next.js App Router, React, TypeScript, and Tailwind CSS. The landing page and preview share typography, colors, navigation, and a cinematic profile component. The home and sample profile use archival film posters with sources listed below.
+The existing stack uses Next.js App Router, React, TypeScript, and Tailwind CSS. The app uses a dark palette, Bodoni Moda, Geist, and archival film posters with sources listed below. The [Framer landing-page draft](https://framer.com/projects/xZhHDX4dcWjpqBNkoGCZ) shows the desktop and mobile layouts.
 
 ## Run locally
 
@@ -15,7 +15,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. Follow **How it works** and **Compatibility** to their sections, then choose **Sample profile**. On `/preview`, check that Maya’s four posters appear and **Back to home** returns to the landing page. At a narrow viewport, check that the navigation and cards fit without horizontal scrolling. Use Tab and Enter to test the skip link and navigation.
+Open http://localhost:3000. Follow **How it works** and **Compatibility** to their sections, then choose **See a sample profile** from the landing page. On `/preview`, check that Maya’s four posters appear and use the wordmark to return home. At a narrow viewport, check that the navigation and cards fit without horizontal scrolling. Use Tab and Enter to test the skip link and navigation.
 
 ```sh
 npm run lint

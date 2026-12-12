@@ -9,8 +9,11 @@ export default function Home() {
       <LandingHero>
         <div className="hero-copy">
           <h1 id="hero-title">Four films.<br /><em>One first date.</em></h1>
-          <p>A dating app for people who lead with their favorite movies. Show someone the four films that feel most like you.</p>
-          <Link href="/onboarding" className="button button-primary">Build your profile</Link>
+          <p>A dating app for people who lead with their favorite movies. Pick four films that feel like you, then see what you have in common.</p>
+          <div className="hero-actions">
+            <Link href="/onboarding" className="button button-primary">Build your profile <span aria-hidden="true">→</span></Link>
+            <Link href="/preview" className="hero-secondary">See a sample profile</Link>
+          </div>
         </div>
         <CinematicProfile feature />
       </LandingHero>
@@ -18,9 +21,9 @@ export default function Home() {
       <section className="shell section how-section" id="how-it-works" aria-labelledby="how-title">
         <Reveal as="h2" id="how-title">How it works</Reveal>
         <Reveal as="ol" className="steps" stagger>
-          <li><h3>Pick your four</h3><p>Start with the films you’d happily watch again on a first date.</p></li>
-          <li><h3>Make it personal</h3><p>Add a favorite character, a director you always watch, or a movie opinion you’ll defend.</p></li>
-          <li><h3>Find the overlap</h3><p>A film or genre you both love can give you a first question worth asking.</p></li>
+          <li><h3>Pick your four</h3><p>Search for your favorites or bring them over from Letterboxd.</p></li>
+          <li><h3>Make it personal</h3><p>Add a favorite director, character, or movie opinion you’ll defend.</p></li>
+          <li><h3>Find the overlap</h3><p>See the films and genres you share and get a place to start a conversation.</p></li>
         </Reveal>
       </section>
 
@@ -32,7 +35,7 @@ export default function Home() {
             <Link href="/compatibility" className="button button-outline">Try the film taste comparison</Link>
           </Reveal>
           <Reveal as="article" className="match-card" aria-label="Example match between Maya and Jordan">
-            <p>Example compatibility</p>
+            <p>Sample match</p>
             <h3>Maya and Jordan</h3>
             <p>Both picked <cite>His Girl Friday</cite>.</p>
             <blockquote>“What’s a movie you’d watch again just for the dialogue?”</blockquote>

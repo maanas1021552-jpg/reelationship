@@ -455,8 +455,11 @@ function ProfileWizard({ letterboxdEnabled, tmdbEnabled }: OnboardingOptions) {
 
   return (
     <section aria-labelledby="onboarding-step" className="onboarding-panel">
+      <div className="onboarding-progress">
+        <p className="step-count" id="profile-step-count">Step {step + 1} of {steps.length}</p>
+        <progress value={step + 1} max={steps.length} aria-label="Profile setup progress" aria-describedby="profile-step-count" />
+      </div>
       <h2 id="onboarding-step" ref={heading} tabIndex={-1}>{steps[step]}</h2>
-      <p className="step-count">Step {step + 1} of {steps.length}</p>
       {step === 0 && <p className="muted">Pick four films in the order you want them to appear.</p>}
       {step === 0 && <div className="onboarding-actions">
         <button className="button button-outline" disabled={pending} onClick={() => syncProfile("load")}>Load saved profile</button>
