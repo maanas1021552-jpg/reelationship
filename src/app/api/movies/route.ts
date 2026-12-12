@@ -1,20 +1,51 @@
 import type { Choice } from "../../onboarding/types";
 
-import { MovieApiError, tmdb } from "@/lib/tmdb";
+import { MovieApiError, movieFeatures, tmdb } from "@/lib/tmdb";
 import { catalogMovieById, searchCatalog, usesTmdb } from "@/lib/movie-catalog";
 import { catalogGenres, wikidataCredits, wikidataMovieByLetterboxdSlug } from "@/lib/wikidata-movies";
 import { matchFavorite, parsePastedFavorites } from "@/lib/letterboxd-import";
+import type { FilmReference } from "@/lib/ratings-taste";
 
 type CreditData = {
   cast: { credit_id: string; character: string }[];
   crew: (Choice & { job: string })[];
 };
 
+function readFilmReferences(input: string): FilmReference[] | null {
+  if (input.length > 4000) return null;
+  try {
+    const films: unknown = JSON.parse(input);
+    if (!Array.isArray(films) || films.length < 1 || films.length > 6) return null;
+    if (films.some((film) => typeof film?.title !== "string" || !film.title.trim() ||
+      film.title.length > 100 || typeof film.year !== "string" || !/^\d{4}$/.test(film.year))) return null;
+    return films.map(({ title, year }) => ({ title: title.trim(), year }));
+  } catch {
+    return null;
+  }
+}
+
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const mode = params.get("mode") ?? "search";
 
   try {
+    if (mode === "taste-metadata") {
+      const films = readFilmReferences(params.get("films") ?? "");
+      if (!films) return Response.json({ error: "Choose up to six films with a title and year." }, { status: 400 });
+      if (!usesTmdb()) return Response.json({ error: "Taste analysis needs TMDB to look up cast and genres." }, { status: 503 });
+
+      const results = await Promise.allSettled(films.map(async (film) => {
+        const movie = matchFavorite(film, await searchCatalog(film.title, film.year));
+        return movie ? movieFeatures(movie.id) : null;
+      }));
+      const failures = results.filter((result) => result.status === "rejected");
+      if (failures.length === results.length) throw failures[0].reason;
+      return Response.json({
+        films: results.map((result) => result.status === "fulfilled" ? result.value : null),
+        unavailable: failures.length,
+      });
+    }
+
     if (mode === "artwork") {
       const ids = (params.get("ids") ?? "").split(",").map(Number);
       if (ids.length > 4 || ids.some((id) => !Number.isSafeInteger(id) || id < 1)) {

@@ -189,8 +189,25 @@ h1 em, h2 em { font-weight: 550; }
 .onboarding-poster-logo img { object-fit: contain; padding: 8%; }
 .movie-artwork-credit { display: block; margin-top: .2rem; font-size: .625rem; overflow-wrap: anywhere; }
 .movie-options .movie-artwork-credit { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.letterboxd-export { margin-block-start: var(--space-3); padding-block-start: var(--space-3); border-block-start: 1px solid var(--line); }
-.letterboxd-export input { max-width: 100%; }
+.letterboxd-import form + .letterboxd-export { padding-block-start: var(--space-3); border-block-start: 1px solid var(--line); }
+.letterboxd-export-steps { list-style: decimal; padding-inline-start: 1.35rem; }
+.letterboxd-export-steps li + li { margin-top: .35rem; }
+.letterboxd-export-steps a { text-decoration: underline; text-underline-offset: .16em; }
+.letterboxd-drop {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  padding: var(--space-2);
+  border: 1px dashed #a89485;
+}
+.letterboxd-drop label { font-weight: 600; }
+.letterboxd-drop input { max-width: 100%; }
+.ratings-preview { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--line); }
+.ratings-preview > .button { margin-top: var(--space-2); }
+.ratings-preview-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: var(--space-3); margin-top: var(--space-3); }
+.ratings-preview-results ol { list-style: decimal; padding-inline-start: 1.35rem; }
+.ratings-preview-results li { padding-block: .35rem; }
+.ratings-preview-results li span { display: block; font-size: .875rem; overflow-wrap: anywhere; }
 .choice-list { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
 .choice-list label {
   display: flex;
@@ -311,5 +328,5 @@ input[type="checkbox"] { accent-color: var(--accent); }
 
 .letterboxd-import { border-block: 1px solid var(--line); padding-block: var(--space-2); }
 .letterboxd-import summary { font-weight: 650; cursor: pointer; }
-.letterboxd-import :is(form, p, .letterboxd-preview) { margin-top: var(--space-3); }
+.letterboxd-import > :is(form, p, .letterboxd-export, .letterboxd-preview) { margin-top: var(--space-3); }
 .letterboxd-preview ol { list-style: decimal; padding-inline-start: var(--space-4); margin-bottom: var(--space-3); }

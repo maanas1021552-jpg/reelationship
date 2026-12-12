@@ -1,7 +1,15 @@
 import { unzipSync } from "fflate";
 import Papa from "papaparse";
+import type { FilmReference, RatedFilm } from "./ratings-taste";
 
-type Film = { title: string; year: string } | { slug: string } | null;
+type Film = FilmReference | { slug: string } | null;
+
+function rowFilm(row: Record<string, string>): FilmReference | null {
+  const title = row.Name?.trim();
+  const year = row.Year?.trim();
+  if (!title || title.length > 100 || !year || !/^\d{4}$/.test(year)) return null;
+  return { title, year };
+}
 
 function filmReference(value: string) {
   const short = /^https?:\/\/boxd\.it\/([a-z0-9]+)\/?$/i.exec(value);
@@ -10,7 +18,7 @@ function filmReference(value: string) {
   return full ? { key: `film/${full[1].toLowerCase()}`, slug: full[1].toLowerCase() } : null;
 }
 
-export function readLetterboxdExport(bytes: Uint8Array): Film[] {
+export function readLetterboxdExport(bytes: Uint8Array): { favorites: Film[]; ratings: RatedFilm[] } {
   if (bytes.length > 20_000_000) throw new Error("Choose a Letterboxd ZIP smaller than 20 MB.");
   let files: ReturnType<typeof unzipSync>;
   try {
@@ -31,23 +39,33 @@ export function readLetterboxdExport(bytes: Uint8Array): Film[] {
   const [profile] = rows("profile.csv");
   if (typeof profile?.["Favorite Films"] !== "string") throw new Error("Choose the original ZIP from Letterboxd’s export page.");
   const favorites = profile["Favorite Films"].split(/[,;\s]+/).filter(Boolean).slice(0, 4);
-  if (!favorites.length) throw new Error("This export has no pinned favorites.");
+  const ratingRows = rows("ratings.csv");
+  const ratings = new Map<string, RatedFilm>();
+  for (const row of ratingRows) {
+    const film = rowFilm(row);
+    const rating = Number(row.Rating);
+    if (!film || rating < 0.5 || rating > 5 || !Number.isInteger(rating * 2)) continue;
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(row.Date?.trim() ?? "") ? row.Date.trim() : "";
+    const key = JSON.stringify([film.title.normalize("NFKC").toLowerCase(), film.year]);
+    const previous = ratings.get(key);
+    if (!previous || date > previous.date) ratings.set(key, { ...film, rating, date });
+  }
 
   const references = favorites.map(filmReference);
   const wanted = new Set(references.flatMap((reference) => reference ? [reference.key] : []));
-  const titles = new Map<string, { title: string; year: string }>();
+  const titles = new Map<string, FilmReference>();
   for (const name of ["watched.csv", "diary.csv", "ratings.csv", "watchlist.csv"]) {
-    for (const row of rows(name)) {
-      const reference = filmReference(row["Letterboxd URI"]?.trim() ?? "");
-      const title = row.Name?.trim();
-      const year = row.Year?.trim();
-      if (reference && wanted.has(reference.key) && title && title.length <= 100 && /^\d{4}$/.test(year ?? "")) {
-        titles.set(reference.key, { title, year });
-      }
-    }
     if (titles.size === wanted.size) break;
+    for (const row of name === "ratings.csv" ? ratingRows : rows(name)) {
+      const reference = filmReference(row["Letterboxd URI"]?.trim() ?? "");
+      const film = rowFilm(row);
+      if (reference && film && wanted.has(reference.key)) titles.set(reference.key, film);
+    }
   }
-  return references.map((reference) => reference
-    ? titles.get(reference.key) ?? (reference.slug ? { slug: reference.slug } : null)
-    : null);
+  return {
+    favorites: references.map((reference) => reference
+      ? titles.get(reference.key) ?? (reference.slug ? { slug: reference.slug } : null)
+      : null),
+    ratings: [...ratings.values()],
+  };
 }

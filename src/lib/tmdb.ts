@@ -1,4 +1,5 @@
-import type { Movie } from "../app/onboarding/types";
+import type { Choice, Movie } from "../app/onboarding/types";
+import type { FilmFeatures } from "./ratings-taste";
 
 type TmdbMovie = { id: number; title: string; release_date?: string; poster_path: string | null; adult?: boolean };
 
@@ -60,4 +61,18 @@ export async function searchMovies(query: string, year?: string): Promise<Movie[
   if (year) search.set("year", year);
   const { results } = await tmdb<{ results: TmdbMovie[] }>(`search/movie?${search}`, 3600);
   return results.map(toMovie);
+}
+
+export async function movieFeatures(id: number): Promise<FilmFeatures | null> {
+  const film = await tmdb<TmdbMovie & {
+    genres: Choice[];
+    credits?: { cast: (Choice & { order: number })[] };
+  }>(`movie/${id}?language=en-US&append_to_response=credits`, 86400);
+  if (film.id !== id || film.adult) return null;
+  const cast = [...(film.credits?.cast ?? [])].sort((a, b) => a.order - b.order);
+  return {
+    id,
+    genres: film.genres,
+    actors: cast.slice(0, 8).map(({ id, name }) => ({ id, name })),
+  };
 }

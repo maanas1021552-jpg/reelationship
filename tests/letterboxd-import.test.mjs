@@ -3,6 +3,7 @@ import test from "node:test";
 import { zipSync, strToU8 } from "fflate";
 import { letterboxdUsername, matchFavorite, parsePastedFavorites, readFavorites } from "../src/lib/letterboxd-import.ts";
 import { readLetterboxdExport } from "../src/lib/letterboxd-export.ts";
+import { inferTaste, sampleRatings } from "../src/lib/ratings-taste.ts";
 
 test("Letterboxd ZIP uses the pinned order and shares only film identifiers", () => {
   const archive = zipSync({
@@ -10,13 +11,44 @@ test("Letterboxd ZIP uses the pinned order and shares only film identifiers", ()
     "watched.csv": strToU8('Date,Name,Year,Letterboxd URI\r\n2022-01-01,Dune,2021,https://boxd.it/Aa1\r\n2022-01-02,"Paris, Texas",1984,https://boxd.it/Bb2/'),
     "deleted/profile.csv": strToU8("Favorite Films\nhttps://boxd.it/delete"),
   });
-  assert.deepEqual(readLetterboxdExport(archive), [
+  assert.deepEqual(readLetterboxdExport(archive).favorites, [
     { title: "Paris, Texas", year: "1984" },
     { title: "Dune", year: "2021" },
     { slug: "the-matrix" },
     null,
   ]);
   assert.throws(() => readLetterboxdExport(new Uint8Array()), /Could not open this ZIP/);
+});
+
+test("ratings can be analyzed with no pinned favorites and use the latest valid half-star rating", () => {
+  const archive = zipSync({
+    "profile.csv": strToU8("Username,Email Address,Favorite Films\nexample,private@example.com,"),
+    "ratings.csv": strToU8("Date,Name,Year,Rating,Letterboxd URI\n2022-01-01,Dune,2021,4,https://boxd.it/a\n2023-01-01,Dune,2021,4.5,https://boxd.it/a\n2023-01-01,Alien,1979,4.1,https://boxd.it/b\n2023-01-01,The Matrix,1999,,https://boxd.it/c"),
+  });
+  assert.deepEqual(readLetterboxdExport(archive), {
+    favorites: [],
+    ratings: [{ title: "Dune", year: "2021", rating: 4.5, date: "2023-01-01" }],
+  });
+});
+
+test("taste analysis favors repeated leads and uses lower ratings as comparison evidence", () => {
+  const scienceFiction = { id: 878, name: "Science Fiction" };
+  const action = { id: 28, name: "Action" };
+  const lead = { id: 117642, name: "Rebecca Ferguson" };
+  const cameo = { id: 2110417, name: "Supporting actor" };
+  const profile = inferTaste([
+    { id: 438631, title: "Dune", year: "2021", date: "2023-01-01", rating: 5, genres: [scienceFiction, action], actors: [lead, cameo] },
+    { id: 693134, title: "Dune: Part Two", year: "2024", date: "2024-01-01", rating: 5, genres: [scienceFiction], actors: [lead] },
+    { id: 105, title: "Comparison film", year: "1985", date: "2025-01-01", rating: 1, genres: [action], actors: [cameo] },
+  ]);
+  assert.equal(profile.matched, 3);
+  assert.deepEqual(profile.genres.map(({ id }) => id), [scienceFiction.id]);
+  assert.deepEqual(profile.actors.map(({ id }) => id), [lead.id]);
+  assert.deepEqual(profile.actors[0].examples, ["Dune", "Dune: Part Two"]);
+  const ratings = Array.from({ length: 40 }, (_, index) =>
+    ({ title: `Film ${index}`, year: "2024", date: "2024-01-01", rating: index < 20 ? 5 : 3 }));
+  assert.equal(sampleRatings(ratings).length, 18);
+  assert.equal(sampleRatings(ratings).filter(({ rating }) => rating >= 4).length, 12);
 });
 
 test("pasted favorites preserve order and require a year for each film", () => {
