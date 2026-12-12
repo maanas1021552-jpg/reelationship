@@ -31,7 +31,7 @@ export function Comparison() {
   const result = scoreTaste(samples[left].taste, samples[right].taste, model);
 
   return (
-    <div className="onboarding-panel">
+    <div className="workspace-panel">
       <div className="taste-controls movie-search">
         <label>First profile
           <select value={left} onChange={(event) => {

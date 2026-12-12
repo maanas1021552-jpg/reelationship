@@ -8,8 +8,8 @@ export const metadata: Metadata = { title: "Build Your Cinematic Profile" };
 export default function OnboardingPage() {
   const tmdbEnabled = usesTmdb();
   return (
-    <main id="main" className="shell section onboarding flex-1" tabIndex={-1}>
-      <h1>Your cinematic <em>profile.</em></h1>
+    <main id="main" className="shell section workspace flex-1" tabIndex={-1}>
+      <h1>Your cinematic profile.</h1>
       <Onboarding
         letterboxdEnabled={Boolean(process.env.LETTERBOXD_CLIENT_ID?.trim() && process.env.LETTERBOXD_CLIENT_SECRET?.trim())}
         tmdbEnabled={tmdbEnabled}

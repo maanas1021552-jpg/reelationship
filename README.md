@@ -6,7 +6,7 @@ reelationship is a movie-based dating app in development. The goal is to help pe
 
 The landing page introduces cinematic profiles and shows an example of how shared movie preferences could start a conversation. The navigation includes a read-only example at `/preview`. The sample people and compatibility example are fictional. This milestone requires no API credentials or database.
 
-The existing stack uses Next.js App Router, React, TypeScript, and Tailwind CSS. The app uses a dark palette, Bodoni Moda, Geist, and archival film posters with sources listed below. The [Framer landing-page draft](https://framer.com/projects/xZhHDX4dcWjpqBNkoGCZ) shows the desktop and mobile layouts.
+The app uses Next.js App Router, React, TypeScript, and Tailwind CSS. The [Plotapp-based Framer draft](https://framer.com/projects/DeaT343ERjNhoUTKOxdW) informs the shared navigation, Google Sans typography, and light palette across the homepage, profile builder, preview, comparison, discovery, and account.
 
 ## Run locally
 
@@ -15,7 +15,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. Follow **How it works** and **Compatibility** to their sections, then choose **See a sample profile** from the landing page. On `/preview`, check that Maya’s four posters appear and use the wordmark to return home. At a narrow viewport, check that the navigation and cards fit without horizontal scrolling. Use Tab and Enter to test the skip link and navigation.
+Open http://localhost:3000. Check the **How it works** and **Match example** links, then choose **Compare film tastes** to open the interactive example. The footer links to **Sample profile**, **Discovery demo**, and **Account**. **Build your profile** opens onboarding. At a narrow viewport, use the **Menu** button to check the navigation and confirm the posters fit without horizontal scrolling. Use Tab and Enter to test the skip link and navigation.
 
 ```sh
 npm run lint
@@ -55,7 +55,7 @@ The [SQL access checks](supabase/tests/private_cinematic_profiles.sql) can run a
 
 ### Film artwork
 
-The sample profile uses archival posters marked public domain in the United States on Wikimedia Commons. On the landing page, the four posters move independently and settle into a film strip as you scroll. A page progress line and one-time section reveals respect the operating system’s reduced-motion setting.
+The sample profile uses archival posters marked public domain in the United States on Wikimedia Commons. The four posters stay aligned in their grid as the page scrolls. The “How it works” steps fade in once and respect the operating system’s reduced-motion setting.
 
 - [His Girl Friday](https://commons.wikimedia.org/wiki/File:His_Girl_Friday_(1940_poster).jpg)
 - [The General](https://commons.wikimedia.org/wiki/File:The_general_movie_poster.jpg)

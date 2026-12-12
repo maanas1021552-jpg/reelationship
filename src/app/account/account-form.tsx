@@ -24,12 +24,12 @@ export function AccountForm() {
     return () => { active = false; };
   }, []);
 
-  if (loadError) return <p role="alert">Could not load your account. Refresh to try again.</p>;
-  if (!account) return <p role="status">Loading account…</p>;
-  if (!account.configured) return <p className="onboarding-panel">Connect Supabase using the README setup steps to enable accounts.</p>;
+  if (loadError) return <p className="workspace-status" role="alert">Could not load your account. Refresh to try again.</p>;
+  if (!account) return <p className="workspace-status" role="status">Loading account…</p>;
+  if (!account.configured) return <p className="workspace-panel">Connect Supabase using the README setup steps to enable accounts.</p>;
   if (account.email) {
     return (
-      <section className="onboarding-panel" aria-label="Signed-in account">
+      <section className="workspace-panel" aria-label="Signed-in account">
         <p>Signed in as {account.email}</p>
         <div className="onboarding-actions">
           <Link className="button button-primary" href="/onboarding">Edit cinematic profile</Link>
@@ -40,7 +40,7 @@ export function AccountForm() {
         {signOutMessage && <p role="alert">{signOutMessage}</p>}
         <details>
           <summary>Delete saved profile</summary>
-          <p>This removes the profile saved to your account. Browser drafts can be cleared from your browser’s site data settings.</p>
+          <p className="account-delete-copy">This removes the profile saved to your account. Browser drafts can be cleared from your browser’s site data settings.</p>
           <form action={submitDelete} className="onboarding-actions">
             <button className="button button-outline" disabled={deleting}>Confirm profile deletion</button>
           </form>
@@ -51,7 +51,7 @@ export function AccountForm() {
   }
 
   return (
-    <section className="onboarding-panel" aria-labelledby="account-action">
+    <section className="workspace-panel" aria-labelledby="account-action">
       <h2 id="account-action">{registering ? "Create an account" : "Sign in"}</h2>
       {query.get("confirmation") === "failed" && <p role="alert">That confirmation link was invalid or expired.</p>}
       <form action={submit} className="movie-search">
@@ -60,7 +60,7 @@ export function AccountForm() {
         <input id="account-email" type="email" name="email" autoComplete="email" maxLength={254} required />
         <label htmlFor="account-password">Password</label>
         <input id="account-password" type="password" name="password" autoComplete={registering ? "new-password" : "current-password"} minLength={registering ? 8 : undefined} maxLength={72} required />
-        {registering && <label><input type="checkbox" name="adult" required /> I am at least 18 years old.</label>}
+        {registering && <label className="account-consent"><input type="checkbox" name="adult" required /> I am at least 18 years old.</label>}
         <div className="onboarding-actions">
           <button className="button button-primary" disabled={pending}>{registering ? "Create account" : "Sign in"}</button>
           <button type="button" className="button button-outline" disabled={pending} onClick={() => setRegistering(!registering)}>

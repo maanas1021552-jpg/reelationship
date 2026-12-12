@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { letterboxdUsername } from "@/lib/letterboxd-import";
 import { parseDraft, readDraftText, saveDraft } from "@/lib/profile-draft";
 import type { RatedFilm } from "@/lib/ratings-taste";
-import { Reveal } from "../scroll-motion";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition, type FormEvent, type ReactNode } from "react";
 import { loadProfile, saveProfile } from "./profile-actions";
 import { RatingsPreview } from "./ratings-preview";
@@ -57,24 +56,24 @@ function useMovieData<T>() {
 }
 
 function Poster({ movie }: { movie: Movie }) {
-  const [failedSrc, setFailedSrc] = useState("");
+  const [failedSources, setFailedSources] = useState<string[]>([]);
   const artwork = movie.artwork;
   const tmdb = typeof movie.poster === "string" && /^\/[\w-]+\.(jpe?g|png|webp)$/i.test(movie.poster)
     ? `https://image.tmdb.org/t/p/w342${movie.poster}` : undefined;
   const commons = artwork && typeof artwork.src === "string" &&
     /^https:\/\/(?:thumb|upload)\.wikimedia\.org\/wikipedia\/commons\//.test(artwork.src) &&
     typeof artwork.source === "string" && artwork.source.startsWith("https://commons.wikimedia.org/wiki/File:");
-  const src = tmdb ?? archivePosters[movie.id] ?? (commons ? artwork.src : undefined);
-  const visible = Boolean(src && src !== failedSrc);
-  const logo = visible && commons && src === artwork.src && artwork.kind === "logo";
+  const src = [tmdb, archivePosters[movie.id], commons ? artwork.src : undefined]
+    .find((source) => source && !failedSources.includes(source));
+  const logo = commons && src === artwork.src && artwork.kind === "logo";
   return (
     <div className="movie-artwork">
       <div className={`onboarding-poster${logo ? " onboarding-poster-logo" : ""}`} aria-hidden="true">
-        {visible && src ? (
-          <Image src={src} width={342} height={513} alt="" unoptimized onError={() => setFailedSrc(src)} />
+        {src ? (
+          <Image src={src} width={342} height={513} alt="" unoptimized onError={() => setFailedSources((previous) => [...previous, src])} />
         ) : <span>{movie.title}</span>}
       </div>
-      {visible && commons && src === artwork.src && (
+      {commons && src === artwork.src && (
         <a className="movie-artwork-credit" href={artwork.source} title={artwork.credit} target="_blank" rel="noreferrer">{artwork.credit}</a>
       )}
     </div>
@@ -348,10 +347,10 @@ function Review({ profile }: { profile: Profile }) {
 
   return (
     <article className="profile-card" aria-label="Your cinematic profile preview">
-      <Reveal as="h3">Your top four films</Reveal>
-      <Reveal as="ol" className="poster-grid" stagger>
+      <h3>Your top four films</h3>
+      <ol className="poster-grid">
         {profile.movies.map((movie) => <li key={movie.id}><Poster movie={movie} /><p><MovieTitle movie={movie} /></p></li>)}
-      </Reveal>
+      </ol>
       {details.length > 0 && <dl className="review-details">{details.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
     </article>
   );
@@ -454,7 +453,7 @@ function ProfileWizard({ letterboxdEnabled, tmdbEnabled }: OnboardingOptions) {
   ];
 
   return (
-    <section aria-labelledby="onboarding-step" className="onboarding-panel">
+    <section aria-labelledby="onboarding-step" className="workspace-panel">
       <div className="onboarding-progress">
         <p className="step-count" id="profile-step-count">Step {step + 1} of {steps.length}</p>
         <progress value={step + 1} max={steps.length} aria-label="Profile setup progress" aria-describedby="profile-step-count" />
@@ -487,5 +486,5 @@ const subscribe = () => () => {};
 
 export function Onboarding(options: OnboardingOptions) {
   const mounted = useSyncExternalStore(subscribe, () => true, () => false);
-  return mounted ? <ProfileWizard {...options} /> : <p role="status">Loading profile builder…</p>;
+  return mounted ? <ProfileWizard {...options} /> : <p className="workspace-status" role="status">Loading profile builder…</p>;
 }

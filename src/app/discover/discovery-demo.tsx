@@ -39,7 +39,7 @@ export function DiscoveryDemo() {
   }
 
   return (
-    <div className="onboarding-panel discovery-demo">
+    <div className="workspace-panel">
       <div className="discovery-controls movie-search">
         <div>
           <label htmlFor="discovery-viewer">Browse as</label>
