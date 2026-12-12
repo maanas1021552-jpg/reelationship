@@ -51,6 +51,20 @@ test("taste analysis favors repeated leads and uses lower ratings as comparison 
   assert.equal(sampleRatings(ratings).filter(({ rating }) => rating >= 4).length, 12);
 });
 
+test("raising the favorite cutoff reranks the same sample without changing its size", () => {
+  const adventure = { id: 12, name: "Adventure" };
+  const horror = { id: 27, name: "Horror" };
+  const films = [
+    { id: 1, title: "Favorite", year: "2024", date: "", rating: 5, genres: [adventure], actors: [] },
+    { id: 2, title: "Liked", year: "2023", date: "", rating: 4, genres: [adventure, horror], actors: [] },
+  ];
+  assert.deepEqual(inferTaste(films, 4).genres.map(({ name }) => name), ["Adventure", "Horror"]);
+  const strict = inferTaste(films, 5);
+  assert.equal(strict.matched, 2);
+  assert.equal(strict.favorites, 1);
+  assert.deepEqual(strict.genres.map(({ name }) => name), ["Adventure"]);
+});
+
 test("pasted favorites preserve order and require a year for each film", () => {
   assert.deepEqual(parsePastedFavorites("  Dune (2021)\r\n\r\nAlien (1979) "), [
     { title: "Dune", year: "2021" },

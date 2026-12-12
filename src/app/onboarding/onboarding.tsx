@@ -85,14 +85,23 @@ function MovieTitle({ movie }: { movie: Movie }) {
   return <span>{movie.title} <span className="muted">({movie.year || "year unavailable"})</span></span>;
 }
 
-function LetterboxdImporter({ hasMovies, enabled, update }: { hasMovies: boolean; enabled: boolean; update: (movies: Movie[]) => void }) {
+function LetterboxdImporter({ hasMovies, enabled, update, genres, updateGenres }: {
+  hasMovies: boolean;
+  enabled: boolean;
+  update: (movies: Movie[]) => void;
+  genres: Choice[];
+  updateGenres: (genres: Choice[]) => void;
+}) {
   const [profile, setProfile] = useState("");
   const [notice, setNotice] = useState("");
   const username = letterboxdUsername(profile);
   const [archivePending, setArchivePending] = useState(false);
   const [archiveError, setArchiveError] = useState("");
+  const [archiveName, setArchiveName] = useState("");
+  const [dragging, setDragging] = useState(false);
   const [ratings, setRatings] = useState<RatedFilm[] | null>(null);
   const [showFavorites, setShowFavorites] = useState(true);
+  const archiveInput = useRef<HTMLInputElement>(null);
   type Import = { selections: { title: string; year: string; movie: Movie | null }[] };
   const lookup = useMovieData<Import>();
   const pending = archivePending || lookup.pending;
@@ -103,6 +112,7 @@ function LetterboxdImporter({ hasMovies, enabled, update }: { hasMovies: boolean
     if (pending) return;
     setNotice("");
     setArchiveError("");
+    setArchiveName("");
     setArchivePending(true);
     setRatings(null);
     setShowFavorites(false);
@@ -110,6 +120,7 @@ function LetterboxdImporter({ hasMovies, enabled, update }: { hasMovies: boolean
       if (file.size > 20_000_000) throw new Error("Choose a Letterboxd ZIP smaller than 20 MB.");
       const { readLetterboxdExport } = await import("@/lib/letterboxd-export");
       const result = readLetterboxdExport(new Uint8Array(await file.arrayBuffer()));
+      setArchiveName(file.name);
       setRatings(result.ratings);
       if (result.favorites.length) {
         setShowFavorites(true);
@@ -141,24 +152,45 @@ function LetterboxdImporter({ hasMovies, enabled, update }: { hasMovies: boolean
           <button className="button button-outline" disabled={pending || !username}>Find favorites</button>
         </div>
       </form>}
-      <div className="letterboxd-export movie-search">
-        <ol className="letterboxd-export-steps">
-          <li>On a desktop browser, sign in to Letterboxd and choose <strong>Export Data</strong>. <a href="https://letterboxd.com/user/exportdata/" target="_blank" rel="noreferrer">Open export page ↗</a></li>
-          <li>Choose the downloaded ZIP below or drop it here. Leave it zipped.</li>
-        </ol>
-        <div className="letterboxd-drop" onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
-          event.preventDefault();
-          const file = event.dataTransfer.files[0];
-          if (file) void importArchive(file);
-        }}>
-          <label htmlFor="letterboxd-export">Choose your Letterboxd ZIP</label>
-          <input id="letterboxd-export" type="file" accept=".zip,application/zip" disabled={pending} onChange={(event) => {
+      <ol className="letterboxd-export">
+        <li className="letterboxd-export-step">
+          <div className="letterboxd-step-heading"><span aria-hidden="true">1</span><h3>Get your ZIP</h3></div>
+          <p>On a desktop browser, sign in to Letterboxd and click <strong>Export Data</strong>.</p>
+          <a className="button button-primary" href="https://letterboxd.com/user/exportdata/" target="_blank" rel="noreferrer">Open Letterboxd export <span aria-hidden="true">↗</span></a>
+        </li>
+        <li className="letterboxd-export-step">
+          <div className="letterboxd-step-heading"><span aria-hidden="true">2</span><h3>Import the download</h3></div>
+          <button
+            className="letterboxd-drop"
+            data-dragging={dragging}
+            type="button"
+            disabled={pending}
+            onClick={() => archiveInput.current?.click()}
+            onDragOver={(event) => {
+              if (!event.dataTransfer.types.includes("Files")) return;
+              event.preventDefault();
+              if (!pending) setDragging(true);
+            }}
+            onDragLeave={(event) => {
+              if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setDragging(false);
+            }}
+            onDrop={(event) => {
+              event.preventDefault();
+              setDragging(false);
+              const file = event.dataTransfer.files[0];
+              if (file) void importArchive(file);
+            }}
+          >
+            <strong>{pending ? "Reading your ZIP…" : archiveName ? "Choose another ZIP" : "Choose ZIP or drop it here"}</strong>
+            <span>{archiveName || "Use the downloaded ZIP as-is"}</span>
+          </button>
+          <input ref={archiveInput} type="file" accept=".zip,application/zip" disabled={pending} hidden aria-label="Letterboxd ZIP" onChange={(event) => {
             const file = event.currentTarget.files?.[0];
             event.currentTarget.value = "";
             if (file) void importArchive(file);
           }} />
-        </div>
-      </div>
+        </li>
+      </ol>
       {pending && <p role="status">Finding favorite films…</p>}
       {(archiveError || (showFavorites && lookup.error)) && <p role="alert">{archiveError || lookup.error}</p>}
       {selections.length > 0 && !notice && (
@@ -175,12 +207,18 @@ function LetterboxdImporter({ hasMovies, enabled, update }: { hasMovies: boolean
         </div>
       )}
       {notice && <p role="status">{notice}</p>}
-      {ratings && (ratings.length ? <RatingsPreview ratings={ratings} /> : <p className="muted">This export has no usable film ratings.</p>)}
+      {ratings && (ratings.length ? <RatingsPreview ratings={ratings} genres={genres} updateGenres={updateGenres} /> : <p className="muted">This export has no usable film ratings.</p>)}
     </details>
   );
 }
 
-function MoviePicker({ movies, update, letterboxdEnabled }: { movies: Movie[]; update: (movies: Movie[]) => void; letterboxdEnabled: boolean }) {
+function MoviePicker({ movies, update, letterboxdEnabled, genres, updateGenres }: {
+  movies: Movie[];
+  update: (movies: Movie[]) => void;
+  letterboxdEnabled: boolean;
+  genres: Choice[];
+  updateGenres: (genres: Choice[]) => void;
+}) {
   const [query, setQuery] = useState("");
   const search = useMovieData<{ movies: Movie[] }>();
 
@@ -201,7 +239,7 @@ function MoviePicker({ movies, update, letterboxdEnabled }: { movies: Movie[]; u
           </li>
         ))}
       </ol>}
-      <LetterboxdImporter hasMovies={movies.length > 0} enabled={letterboxdEnabled} update={update} />
+      <LetterboxdImporter hasMovies={movies.length > 0} enabled={letterboxdEnabled} update={update} genres={genres} updateGenres={updateGenres} />
       <form className="movie-search" onSubmit={submit}>
         <label htmlFor="movie-title">Movie title</label>
         <div className="onboarding-actions">
@@ -396,7 +434,14 @@ function ProfileWizard({ letterboxdEnabled, tmdbEnabled }: OnboardingOptions) {
   }
 
   const panels: ReactNode[] = [
-    <MoviePicker key="movies" movies={profile.movies} letterboxdEnabled={letterboxdEnabled} update={(movies) => update({ movies })} />,
+    <MoviePicker
+      key="movies"
+      movies={profile.movies}
+      genres={profile.genres}
+      letterboxdEnabled={letterboxdEnabled}
+      update={(movies) => update({ movies })}
+      updateGenres={(genres) => update({ genres })}
+    />,
     <GenrePicker key="genres" selected={profile.genres} update={(genres) => update({ genres })} />,
     <CreditPicker key="credits" profile={profile} update={update} />,
     <div key="prompts" className="movie-search">

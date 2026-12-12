@@ -20,9 +20,10 @@ export function sampleRatings(ratings: RatedFilm[]) {
   return [...favorites, ...comparison];
 }
 
-function rank(films: RatedFeatures[], feature: "genres" | "actors"): Preference[] {
+function rank(films: RatedFeatures[], feature: "genres" | "actors", minimum: number): Preference[] {
   const evidence = new Map<number, Preference & { weight: number }>();
   for (const film of films) {
+    if (film.rating >= 4 && film.rating < minimum) continue;
     const seen = new Set<number>();
     for (const [position, { id, name }] of film[feature].entries()) {
       if (seen.has(id)) continue;
@@ -31,7 +32,7 @@ function rank(films: RatedFeatures[], feature: "genres" | "actors"): Preference[
       const entry = evidence.get(id) ?? { id, name, score: 0, weight: 0, favoriteCount: 0, examples: [] };
       entry.score += (film.rating - 3.5) * weight;
       entry.weight += weight;
-      if (film.rating >= 4) {
+      if (film.rating >= minimum) {
         entry.favoriteCount++;
         if (entry.examples.length < 3) entry.examples.push(film.title);
       }
@@ -45,7 +46,7 @@ function rank(films: RatedFeatures[], feature: "genres" | "actors"): Preference[
     .sort((a, b) => b.score - a.score || b.favoriteCount - a.favoriteCount || a.name.localeCompare(b.name));
 }
 
-export function inferTaste(films: RatedFeatures[]) {
+export function inferTaste(films: RatedFeatures[], minimum = 4) {
   const byFilm = new Map<number, RatedFeatures>();
   for (const film of films) {
     const previous = byFilm.get(film.id);
@@ -54,8 +55,8 @@ export function inferTaste(films: RatedFeatures[]) {
   const distinct = [...byFilm.values()];
   return {
     matched: distinct.length,
-    favorites: distinct.filter(({ rating }) => rating >= 4).length,
-    genres: rank(distinct, "genres").slice(0, 5),
-    actors: rank(distinct, "actors").slice(0, 5),
+    favorites: distinct.filter(({ rating }) => rating >= minimum).length,
+    genres: rank(distinct, "genres", minimum).slice(0, 5),
+    actors: rank(distinct, "actors", minimum).slice(0, 5),
   };
 }
