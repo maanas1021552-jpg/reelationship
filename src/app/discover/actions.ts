@@ -25,27 +25,39 @@ function taste(card: DiscoveryCard) {
   return { movies: card.movies, genres: card.genres, directors: [], characters: [] };
 }
 
-async function readDiscovery(supabase: Supabase): Promise<DiscoveryState> {
+async function readDiscovery(supabase: Supabase): Promise<DiscoveryResult> {
   const { data, error } = await supabase.rpc("read_discovery");
-  if (error || !data) return unavailable;
+  if (error || !data) return { state: unavailable };
   const snapshot = data as DiscoverySnapshot;
-  if (snapshot.status !== "active") return snapshot;
+  if (snapshot.status === "ready" || snapshot.status === "ineligible") {
+    const { data: measurement } = await supabase.rpc("serve_discovery_measurement", { card: null });
+    return {
+      state: snapshot,
+      measurement: snapshot.status === "ready" || measurement?.enabled === true ? measurement?.enabled : undefined,
+    };
+  }
+  if (snapshot.status !== "active") return { state: snapshot };
 
   const viewer = taste(snapshot.self);
   const ranked = snapshot.candidates.map((card) => ({ card, score: scoreTaste(viewer, taste(card), "weighted") }));
   ranked.sort((left, right) => (right.score.score ?? -1) - (left.score.score ?? -1)
     || left.card.id.localeCompare(right.card.id));
   const first = ranked[0];
+  const { data: measurement } = await supabase.rpc("serve_discovery_measurement", { card: first?.card.id ?? null });
 
   return {
-    status: "active",
-    self: snapshot.self,
-    matches: snapshot.matches,
-    candidate: first ? {
-      ...first.card,
-      alignment: alignmentLevel(first.score.score),
-      shared: first.score.breakdown.flatMap(({ shared }) => shared).slice(0, 4),
-    } : null,
+    measurement: measurement?.enabled,
+    state: {
+      status: "active",
+      self: snapshot.self,
+      matches: snapshot.matches,
+      candidate: first ? {
+        ...first.card,
+        alignment: alignmentLevel(first.score.score),
+        shared: first.score.breakdown.flatMap(({ shared }) => shared).slice(0, 4),
+        exposure: measurement?.exposure ?? undefined,
+      } : null,
+    },
   };
 }
 
@@ -59,7 +71,17 @@ async function discoverySession() {
 
 export async function loadDiscovery(): Promise<DiscoveryResult> {
   const session = await discoverySession();
-  return { state: session.supabase ? await readDiscovery(session.supabase) : session.state };
+  return session.supabase ? readDiscovery(session.supabase) : { state: session.state };
+}
+
+async function recordDisplay(supabase: Supabase, exposure: string, card: string) {
+  await supabase.rpc("display_discovery_measurement", { exposure, card });
+}
+
+export async function displayDiscoveryCard(exposure: string, card: string) {
+  if (typeof exposure !== "string" || typeof card !== "string" || !cardId.test(exposure) || !cardId.test(card)) return;
+  const supabase = await createSupabase();
+  if (supabase) await recordDisplay(supabase, exposure, card);
 }
 
 export async function updateDiscovery(_previous: DiscoveryResult | null, form: FormData): Promise<DiscoveryResult> {
@@ -80,11 +102,21 @@ export async function updateDiscovery(_previous: DiscoveryResult | null, form: F
         ? (intent === "pause" ? "Discovery paused." : "Your profile is visible in the beta.")
         : "Could not change your discovery visibility. Check your saved profile and try again.";
     }
+  } else if (intent === "share-measurement" || intent === "stop-measurement") {
+    const enabled = intent === "share-measurement";
+    const { data, error } = await supabase.rpc("set_discovery_measurement", { enabled });
+    message = data && !error
+      ? (enabled ? "Discovery measurement is on." : "Discovery measurement is off and your measurement rows were removed.")
+      : "Could not update your measurement preference. Please try again.";
   } else if (intent === "like" || intent === "pass" || intent === "block" || intent === "report") {
     const card = form.get("card");
     if (typeof card !== "string" || !cardId.test(card)) {
       message = "That profile is no longer available to you.";
     } else {
+      const exposure = form.get("exposure");
+      if ((intent === "like" || intent === "pass") && typeof exposure === "string" && cardId.test(exposure)) {
+        await recordDisplay(supabase, exposure, card);
+      }
       const reason = form.get("reason");
       const { data, error } = await supabase.rpc("respond_to_discovery", {
         card,
@@ -95,5 +127,5 @@ export async function updateDiscovery(_previous: DiscoveryResult | null, form: F
     }
   }
 
-  return { state: await readDiscovery(supabase), message };
+  return { ...await readDiscovery(supabase), message };
 }

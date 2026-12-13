@@ -6,6 +6,7 @@ export type DiscoveryCard = { id: string; name: string; movies: Movie[]; genres:
 export type DiscoveryCandidate = DiscoveryCard & {
   alignment: ReturnType<typeof alignmentLevel>;
   shared: string[];
+  exposure?: string;
 };
 
 export type DiscoveryState =
@@ -13,4 +14,4 @@ export type DiscoveryState =
   | { status: "ready"; name: string }
   | { status: "active"; self: DiscoveryCard; candidate: DiscoveryCandidate | null; matches: DiscoveryCard[] };
 
-export type DiscoveryResult = { state: DiscoveryState; message?: string };
+export type DiscoveryResult = { state: DiscoveryState; message?: string; measurement?: boolean };

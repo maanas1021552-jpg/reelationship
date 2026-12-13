@@ -118,3 +118,7 @@ order by created_at;
 ```
 
 Keep the beta invite-only while running the [discovery SQL checks](supabase/tests/private_discovery.sql) on a disposable Supabase database. They cover invitation, opt-in, visibility, restricted data, reciprocal likes, blocking, reporting, and profile deletion.
+
+## Discovery analytics and model evaluation
+
+The consent-based measurement pipeline adds private SQL views for the discovery funnel, next-week retention, and exposure concentration. The offline Python evaluation compares two existing rankers with logistic regression on a chronological, pair-separated holdout. Run `python3 analytics/evaluate.py` for a reproducible synthetic demonstration or follow the [analytics setup and methodology](analytics/README.md) to evaluate a private beta export.

@@ -12,6 +12,10 @@
 
 # testing
 /coverage
+/analytics/__pycache__/
+
+# private analytics exports
+/analytics/private/
 
 # next.js
 /.next/

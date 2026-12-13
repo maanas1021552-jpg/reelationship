@@ -6,30 +6,58 @@ import { profileLooks } from "@/lib/profile-looks";
 import { MoviePoster } from "../movie-poster";
 import { ProfileCard } from "../profile-card";
 import { ProfileLookReveal } from "../profile-look-reveal";
-import { loadDiscovery, updateDiscovery } from "./actions";
+import { displayDiscoveryCard, loadDiscovery, updateDiscovery } from "./actions";
 import styles from "./discovery.module.css";
-import type { DiscoveryCard, DiscoveryResult, DiscoveryState } from "./types";
+import type { DiscoveryCandidate, DiscoveryResult, DiscoveryState } from "./types";
 
 type FormControls = { submit: (form: FormData) => void; pending: boolean };
 
-function ProfileFilms({ card }: { card: DiscoveryCard }) {
+function ProfileFilms({ card }: { card: DiscoveryCandidate }) {
   const look = profileLooks(card.movies, [])[0];
+  const element = useRef<HTMLDivElement>(null);
+  const { id, exposure } = card;
+
+  useEffect(() => {
+    if (!element.current || !exposure || !("IntersectionObserver" in window)) return;
+    let visible = false;
+    let recorded = false;
+
+    function recordIfVisible() {
+      if (!visible || recorded || document.visibilityState !== "visible" || !exposure) return;
+      recorded = true;
+      void displayDiscoveryCard(exposure, id).catch(() => { recorded = false; });
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.intersectionRatio >= 0.5;
+      recordIfVisible();
+    }, { threshold: 0.5 });
+    observer.observe(element.current);
+    document.addEventListener("visibilitychange", recordIfVisible);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", recordIfVisible);
+    };
+  }, [exposure, id]);
+
   return (
-    <ProfileCard label="Top four films" title={card.name} look={look}>
-      <div className={styles.filmStage}>
-        <ol className={`sample-film-strip ${styles.posters}`} aria-label={`${card.name}’s four favorite films`}>
-          {card.movies.map((movie) => (
-            <li key={movie.id}>
-              <MoviePoster movie={movie} />
-              <p>{movie.title}</p>
-              {movie.year && <span>{movie.year}</span>}
-            </li>
-          ))}
-        </ol>
-        {look && <ProfileLookReveal technique={look.technique} />}
-      </div>
-      {card.genres.length > 0 && <p className={styles.genres}>{card.genres.map(({ name }) => name).join(" · ")}</p>}
-    </ProfileCard>
+    <div ref={element}>
+      <ProfileCard label="Top four films" title={card.name} look={look}>
+        <div className={styles.filmStage}>
+          <ol className={`sample-film-strip ${styles.posters}`} aria-label={`${card.name}’s four favorite films`}>
+            {card.movies.map((movie) => (
+              <li key={movie.id}>
+                <MoviePoster movie={movie} />
+                <p>{movie.title}</p>
+                {movie.year && <span>{movie.year}</span>}
+              </li>
+            ))}
+          </ol>
+          {look && <ProfileLookReveal technique={look.technique} />}
+        </div>
+        {card.genres.length > 0 && <p className={styles.genres}>{card.genres.map(({ name }) => name).join(" · ")}</p>}
+      </ProfileCard>
+    </div>
   );
 }
 
@@ -90,6 +118,7 @@ function ActiveDiscovery({ state, submit, pending }: FormControls & { state: Ext
               )}
               <form action={submit} className="onboarding-actions">
                 <input type="hidden" name="card" value={candidate.id} />
+                {candidate.exposure && <input type="hidden" name="exposure" value={candidate.exposure} />}
                 <button className="button button-outline" name="intent" value="pass" disabled={pending}>Pass</button>
                 <button className="button button-primary" name="intent" value="like" disabled={pending}>Like profile</button>
               </form>
@@ -139,7 +168,8 @@ export function Discovery() {
   const [initial, setInitial] = useState<DiscoveryResult>();
   const [result, submit, pending] = useActionState(updateDiscovery, null);
   const actionStatus = useRef<HTMLParagraphElement>(null);
-  const state = (result ?? initial)?.state;
+  const current = result ?? initial;
+  const state = current?.state;
 
   useEffect(() => {
     let active = true;
@@ -174,6 +204,17 @@ export function Discovery() {
           </form>
         </section>
       ) : <DiscoveryGate status={state.status} />}
+      {typeof current?.measurement === "boolean" && (
+        <details className={`workspace-panel ${styles.gate} ${styles.safety}`}>
+          <summary>Discovery measurement</summary>
+          <p>Help us evaluate film recommendations. When both people opt in, we measure which suggestions are seen and acted on using numeric film-taste overlap. Turning this off removes measurement rows involving your account.</p>
+          <form action={submit}>
+            <button className="button button-outline" name="intent" value={current.measurement ? "stop-measurement" : "share-measurement"} disabled={pending}>
+              {current.measurement ? "Turn off measurement" : "Opt in to measurement"}
+            </button>
+          </form>
+        </details>
+      )}
     </>
   );
 }
