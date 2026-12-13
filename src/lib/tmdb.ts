@@ -1,7 +1,14 @@
 import type { Choice, Movie } from "../app/onboarding/types";
 import type { FilmFeatures } from "./ratings-taste";
 
-type TmdbMovie = { id: number; title: string; release_date?: string; poster_path: string | null; adult?: boolean };
+type TmdbMovie = {
+  id: number;
+  title: string;
+  release_date?: string;
+  poster_path: string | null;
+  original_language?: string;
+  adult?: boolean;
+};
 
 export class MovieApiError extends Error {
   readonly status: number;
@@ -42,8 +49,8 @@ export async function tmdb<T>(path: string, revalidate: number): Promise<T> {
   return response.json();
 }
 
-function toMovie({ id, title, release_date, poster_path }: TmdbMovie): Movie {
-  return { id, title, year: release_date?.slice(0, 4) ?? "", poster: poster_path };
+function toMovie({ id, title, release_date, poster_path, original_language }: TmdbMovie): Movie {
+  return { id, title, year: release_date?.slice(0, 4) ?? "", poster: poster_path, originalHindi: original_language === "hi" };
 }
 
 export async function movieById(id: number): Promise<Movie | null> {

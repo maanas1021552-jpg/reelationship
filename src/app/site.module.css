@@ -229,6 +229,82 @@
   color: var(--movie-ink);
 }
 
+.profileAssembly[data-profile-theme="bollywood"] {
+  --movie-frame: #46132f;
+  --movie-ink: #fff1d3;
+  --movie-muted: #f0cdb7;
+  --marquee-gold: #ffc66a;
+  position: relative;
+  isolation: isolate;
+  box-shadow: inset 0 0 0 1px #a65368;
+}
+
+.profileAssembly[data-profile-theme="bollywood"]::before,
+.profileAssembly[data-profile-theme="bollywood"]::after {
+  position: absolute;
+  pointer-events: none;
+  content: "";
+}
+
+.profileAssembly[data-profile-theme="bollywood"]::before {
+  inset: .375rem;
+  border: 3px double #be8656;
+  border-radius: calc(var(--panel-radius) - .375rem);
+}
+
+.profileAssembly[data-profile-theme="bollywood"]::after {
+  inset: auto calc(50% - 2rem) .25rem;
+  height: .5rem;
+  background:
+    radial-gradient(circle closest-side, var(--marquee-gold) 90%, transparent) 22% center / .25rem .25rem no-repeat,
+    radial-gradient(circle closest-side, var(--marquee-gold) 90%, transparent) 78% center / .25rem .25rem no-repeat,
+    radial-gradient(circle closest-side, var(--marquee-gold) 90%, transparent) center / .5rem .5rem no-repeat,
+    var(--movie-frame);
+}
+
+.profileAssembly[data-profile-theme="bollywood"] .assemblyHeader :is(h3, h4) { color: var(--marquee-gold); }
+.profileAssembly[data-profile-theme="bollywood"] .profileBadge { border-color: #b3765b; background: #652444; }
+.profileAssembly[data-profile-theme="bollywood"] .editorEmptyPoster { border-color: #bc8383; background: #5a2442; }
+.profileAssembly[data-profile-theme="bollywood"] .profileReviewNote { background: #ffdca0; }
+
+.bollywoodCurtain { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .bollywoodCurtain {
+    position: absolute;
+    z-index: 1;
+    inset: .65rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    overflow: hidden;
+    border-radius: calc(var(--panel-radius) - .65rem);
+    pointer-events: none;
+  }
+
+  .bollywoodCurtain span {
+    --curtain-exit: -104%;
+    opacity: 0;
+    border-inline-end: 2px solid #ffc66a;
+    background: repeating-linear-gradient(90deg, #641437 0, #a9385c .75rem, #7a1f46 1.45rem, #641437 2.25rem);
+  }
+
+  .bollywoodCurtain span + span {
+    --curtain-exit: 104%;
+    border-inline-start: 2px solid #ffc66a;
+    border-inline-end: 0;
+  }
+
+  .bollywoodCurtain[data-open] span {
+    animation: curtain-open .72s cubic-bezier(.65, 0, .22, 1) both;
+  }
+}
+
+@keyframes curtain-open {
+  0% { transform: translateX(0); opacity: 1; }
+  55% { opacity: 1; }
+  100% { transform: translateX(var(--curtain-exit)); opacity: 0; }
+}
+
 .assemblyHeader { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
 .assemblyHeader p, .assemblyPreferences dt { color: var(--movie-muted); font-size: .8125rem; }
 .assemblyHeader :is(h3, h4) { margin-top: .125rem; font-size: 1.65rem; font-weight: 600; letter-spacing: -.025em; text-wrap: wrap; }
@@ -303,8 +379,13 @@
 .editorWorkspace:global(.workspace) { max-width: 72rem; }
 .profileEditor { display: grid; gap: clamp(1.15rem, 4vw, 2.75rem); margin-top: 2rem; }
 .editorControls:global(.workspace-panel) { min-width: 0; margin-top: 0; }
-.editorPreview { min-width: 0; }
-.selectedMovies > li { grid-template-columns: minmax(0, 1fr) auto; }
+.editorPreview { min-width: 0; scroll-margin-block-start: calc(var(--header-height) + 1rem); }
+.mobilePreviewLink { justify-self: start; }
+.starterFilms { border-block-start: 1px solid var(--line); padding-block-start: var(--space-3); }
+.starterFilms h3 { font-size: 1rem; font-weight: 650; }
+.starterFilms ul { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-start: .625rem; }
+.starterFilms li { max-width: 100%; }
+.selectedMovies:global(.movie-options) > li { grid-template-columns: minmax(0, 1fr) auto; }
 .editorPosters {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -327,6 +408,7 @@
   font-size: .8rem;
   font-variant-numeric: tabular-nums;
 }
+.editorPosters li:has(.editorEmptyPoster) { padding-block-end: 2.55rem; }
 .editorPreferences {
   --profile-taste: 1;
   overflow-wrap: anywhere;
@@ -340,6 +422,7 @@
   .profileEditor { grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); align-items: start; }
   .editorControls { grid-column: 1; grid-row: 1; }
   .editorPreview { grid-column: 2; grid-row: 1; }
+  .mobilePreviewLink:global(.button) { display: none; }
 }
 
 @media (min-width: 960px) and (min-height: 720px) {

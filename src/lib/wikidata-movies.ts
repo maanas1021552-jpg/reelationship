@@ -101,7 +101,13 @@ function asMovie(entity: Entity | undefined): Movie | null {
   const ids = new Set(claimValues(entity, "P4947").map(externalId).filter((id): id is number => id !== null));
   if (ids.size !== 1) return null;
   const id = [...ids][0];
-  return { id, title, year: firstReleaseYear(entity), poster: null };
+  return {
+    id,
+    title,
+    year: firstReleaseYear(entity),
+    poster: null,
+    originalHindi: claimValues(entity, "P364").some((value) => entityId(value) === "Q1568"),
+  };
 }
 
 async function addArtwork(results: { movie: Movie; entity: Entity }[]) {

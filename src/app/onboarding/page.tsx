@@ -20,15 +20,12 @@ export default function OnboardingPage() {
       </Suspense>
       <footer className="movie-credits">
         <h2>Movie data credits</h2>
-        {tmdbEnabled ? (
-          <>
-            <a href="https://www.themoviedb.org">
-              <Image src="/tmdb-logo.svg" alt="The Movie Database" width={62} height={45} unoptimized />
-            </a>
-            <p>Movie data and posters from <a href="https://www.themoviedb.org">The Movie Database</a>.</p>
-            <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
-          </>
-        ) : (
+        <a href="https://www.themoviedb.org">
+          <Image src="/tmdb-logo.svg" alt="The Movie Database" width={62} height={45} unoptimized />
+        </a>
+        <p>Movie data and posters from <a href="https://www.themoviedb.org">The Movie Database</a>.</p>
+        <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+        {!tmdbEnabled && (
           <p>Movie metadata from <a href="https://www.wikidata.org/">Wikidata</a>. Available artwork from <a href="https://commons.wikimedia.org/">Wikimedia Commons</a>.</p>
         )}
       </footer>

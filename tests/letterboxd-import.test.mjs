@@ -138,16 +138,18 @@ test("the import route uses public profile metadata, app authorization, and orde
       return Response.json({ name: "Newer Film", releaseYear: 2020 });
     }
     assert.equal(url.hostname, "api.themoviedb.org");
-    if (url.pathname === "/3/movie/501") return Response.json({ id: 501, title: "Canonical Name", release_date: "1999-01-01", poster_path: "/poster.jpg" });
+    if (url.pathname === "/3/movie/501") return Response.json({ id: 501, title: "Canonical Name", release_date: "1999-01-01", poster_path: "/poster.jpg", original_language: "hi" });
     if (url.pathname === "/3/movie/502") return new Response(null, { status: 404 });
     const query = url.searchParams.get("query");
     const year = url.searchParams.get("year");
-    return Response.json({ results: [{ id: Number(year), title: query, release_date: year + "-01-01", poster_path: null }] });
+    return Response.json({ results: [{ id: Number(year), title: query, release_date: year + "-01-01", poster_path: null, original_language: "en" }] });
   });
   const response = await GET(new Request("http://localhost/api/letterboxd?profile=example"));
   assert.equal(response.status, 200);
   const body = await response.json();
   assert.deepEqual(body.selections.map(({ title, movie }) => [title, movie?.id]), [["Older Film", 1960], ["Newer Film", 2020], ["Localized Name", 501], ["Removed Film", undefined]]);
   assert.equal(body.selections[2].movie.title, "Canonical Name");
+  assert.equal(body.selections[2].movie.originalHindi, true);
+  assert.equal(body.selections[0].movie.originalHindi, false);
   assert.ok(!JSON.stringify(body).includes("app-token"));
 });

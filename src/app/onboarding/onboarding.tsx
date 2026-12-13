@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { bollywoodFilms, isBollywoodMovie } from "@/lib/bollywood";
 import { letterboxdUsername } from "@/lib/letterboxd-import";
 import { parseDraft, readDraftText, saveDraft } from "@/lib/profile-draft";
 import type { RatedFilm } from "@/lib/ratings-taste";
@@ -275,6 +276,32 @@ function MoviePicker({ movies, update, letterboxdEnabled, genres, updateGenres }
           })}
         </ul>
       )}
+      {movies.length < 4 && (
+        <section className={styles.starterFilms} aria-labelledby="bollywood-picks">
+          <h3 id="bollywood-picks">Bollywood picks</h3>
+          <ul>
+            {bollywoodFilms.map((movie) => {
+              const selected = movies.some(({ id }) => id === movie.id);
+              return (
+                <li key={movie.id}>
+                  <button
+                    type="button"
+                    className="button button-outline"
+                    disabled={selected}
+                    onClick={() => update([...movies, movie])}
+                    aria-label={selected ? `${movie.title}, selected` : `Add ${movie.title}`}
+                  >
+                    {movie.title}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+      {movies.some(isBollywoodMovie) && (
+        <a className={`button button-outline ${styles.mobilePreviewLink}`} href="#profile-preview">View your profile preview</a>
+      )}
     </>
   );
 }
@@ -359,6 +386,7 @@ function ProfileEditorPreview({ profile, reviewing }: { profile: Profile; review
     <ProfileCard
       label={reviewing ? "Profile review" : "Live profile preview"}
       title="Your top four"
+      bollywood={profile.movies.some(isBollywoodMovie)}
       badge={<span className={styles.profileBadge}>{profile.movies.length} of 4 films</span>}
     >
       <ol className={styles.editorPosters} aria-label="Your top four films">
@@ -412,13 +440,14 @@ function ProfileWizard({ letterboxdEnabled, tmdbEnabled }: OnboardingOptions) {
   const [accountRequired, setAccountRequired] = useState(false);
   const [pending, startTransition] = useTransition();
   const heading = useRef<HTMLHeadingElement>(null);
-  const artworkIds = profile.movies.filter((movie) => !movie.poster && (tmdbEnabled || movie.artwork === undefined))
+  const catalogIds = profile.movies.filter((movie) =>
+    movie.originalHindi === undefined || (!movie.poster && (tmdbEnabled || movie.artwork === undefined)))
     .map(({ id }) => id).join(",");
 
   useEffect(() => {
-    if (!artworkIds) return;
+    if (!catalogIds) return;
     const controller = new AbortController();
-    const params = new URLSearchParams({ mode: "artwork", ids: artworkIds });
+    const params = new URLSearchParams({ mode: "artwork", ids: catalogIds });
     void fetch(`/api/movies?${params}`, { signal: controller.signal }).then(async (response) => {
       if (!response.ok) return;
       const { movies }: { movies: Movie[] } = await response.json();
@@ -428,15 +457,18 @@ function ProfileWizard({ letterboxdEnabled, tmdbEnabled }: OnboardingOptions) {
         ...current,
         movies: current.movies.map((movie) => {
           const fresh = byId.get(movie.id);
-          if (!fresh || movie.poster) return movie;
-          if (fresh.poster) return { ...movie, poster: fresh.poster };
-          if (movie.artwork === undefined) return { ...movie, artwork: fresh.artwork ?? null };
-          return movie;
+          if (!fresh) return movie;
+          return {
+            ...movie,
+            originalHindi: movie.originalHindi ?? fresh.originalHindi,
+            poster: movie.poster || fresh.poster,
+            artwork: movie.artwork === undefined && !movie.poster ? fresh.artwork ?? null : movie.artwork,
+          };
         }),
       }));
-    }).catch(() => { /* Keep the existing selection if artwork is unavailable. */ });
+    }).catch(() => { /* Keep the existing selection if catalog data is unavailable. */ });
     return () => controller.abort();
-  }, [artworkIds]);
+  }, [catalogIds]);
 
   function update(patch: Partial<Profile>) {
     setProfile((current) => ({ ...current, ...patch }));
@@ -500,7 +532,7 @@ function ProfileWizard({ letterboxdEnabled, tmdbEnabled }: OnboardingOptions) {
 
   return (
     <div className={styles.profileEditor}>
-      <div className={styles.editorPreview}>
+      <div id="profile-preview" className={styles.editorPreview} tabIndex={-1}>
         <ProfileEditorPreview profile={profile} reviewing={step === reviewStep} />
       </div>
       <section aria-labelledby="onboarding-step" className={`workspace-panel ${styles.editorControls}`}>
