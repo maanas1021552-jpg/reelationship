@@ -51,7 +51,8 @@ function PrivacySettings({ signedIn }: { signedIn: boolean }) {
   return (
     <section className={`${styles.panel} workspace-panel`} aria-labelledby="privacy-settings-heading">
       <h2 id="privacy-settings-heading">Profile privacy</h2>
-      <p>Your saved profile is private and can only be accessed by your account.</p>
+      <p>Your saved profile is private. If you join discovery, you choose to share your display name, top four films, and genres.</p>
+      <Link className={`button button-outline ${styles.action}`} href="/discover">Manage discovery visibility</Link>
       {signedIn ? (
         <details className={styles.deletion}>
           <summary>Delete saved profile</summary>

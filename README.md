@@ -49,7 +49,7 @@ To use TMDB’s wider poster catalog, add either `TMDB_READ_ACCESS_TOKEN` or the
 
 In onboarding, build a profile and choose **Save private profile**. If you're signed out, choose **Save draft and go to account**, then sign in or create an account and follow the confirmation email. Returning in the same browser opens the draft at the review step so you can save it to your account. Sign out and back in, then open the profile builder and choose **Load saved profile** on the first step. On a second account, verify that it reports no saved profile. The Account page also lets you delete the profile and its saved film selections.
 
-Supabase Auth owns email and account identity. PostgreSQL stores private preferences in `cinematic_profiles` and ordered film selections in `cinematic_favorite_movies`, keyed by stable TMDB IDs. Optional selection labels and IDs are stored together as JSON arrays. Row-level policies restrict reads and deletion to the owner. One database function replaces the four film rows and updates preferences atomically. The signup age checkbox is self-attestation. Profiles remain private in this milestone.
+Supabase Auth owns email and account identity. PostgreSQL stores private preferences in `cinematic_profiles` and ordered film selections in `cinematic_favorite_movies`, keyed by stable TMDB IDs. Optional selection labels and IDs are stored together as JSON arrays. Row-level policies restrict direct reads and deletion to the owner. One database function replaces the four film rows and updates preferences atomically. The signup age checkbox is self-attestation. The discovery beta shares selected fields only after an eligible account opts in.
 
 The [SQL access checks](supabase/tests/private_cinematic_profiles.sql) can run against a disposable local Supabase database after applying the migration. They cover owner access, cross-account isolation, anonymous rejection, adult self-attestation, atomic saves, and cascade deletion.
 
@@ -93,3 +93,28 @@ The comparison example cycles through 26 illustrated scenes across nine genre fa
 ### Verify the movie APIs locally
 
 With the development server running on port 3000, run `npm run check:movie-apis` to check movie search, genres, credits, and matching a pasted list of favorites. If the app has approved Letterboxd API credentials, run `npm run check:movie-apis -- your-letterboxd-username` to check direct import too.
+
+## Milestone 5 · Invite-only discovery
+
+The beta is closed by default. Apply the [discovery migration](supabase/migrations/20261213000000_private_discovery.sql) after the private-profile migration in a Supabase test project. In **Authentication → Users**, copy the confirmed test accounts’ user IDs. In the project’s SQL Editor, add only the accounts you intend to invite. Replace the placeholder with one actual user ID per run.
+
+```sql
+insert into reelationship_discovery.members (user_id)
+values ('PASTE-USER-ID-HERE'::uuid)
+on conflict (user_id) do nothing;
+```
+
+Each invited tester signs in, saves a profile with four films, and opens `/discover`. Joining the beta shares their chosen display name, top four films, and selected genres with other participating accounts. Saving new films or genres updates the shared card while they are opted in. Pausing discovery or deleting the saved profile hides the card. A deleted and recreated profile requires a fresh opt-in.
+
+With two invited accounts in separate browser profiles, check that a single like creates no match, reciprocal likes show the match for both accounts, and a block removes it for both. Use another test pair to check **Report and block**. The feed ranks up to 100 eligible unseen cards using the existing weighted model with the shared films and genres. Accounts must have a confirmed email and an 18+ self-attestation. The beta has no messaging.
+
+Project operators can view the private moderation queue in SQL Editor and set `reviewed_at` after resolving each report. Removing a member revokes access and clears their likes and passes. Blocks and reports survive membership revocation and are removed if either account is deleted.
+
+```sql
+select viewer_id, target_id, reason, created_at
+from reelationship_discovery.reports
+where reviewed_at is null
+order by created_at;
+```
+
+Keep the beta invite-only while running the [discovery SQL checks](supabase/tests/private_discovery.sql) on a disposable Supabase database. They cover invitation, opt-in, visibility, restricted data, reciprocal likes, blocking, reporting, and profile deletion.

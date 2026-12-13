@@ -7,6 +7,7 @@ import styles from "./site.module.css";
 
 const appLinks = [
   { href: "/onboarding", label: "Build a profile" },
+  { href: "/discover", label: "Discovery" },
   { href: "/preview", label: "Sample profile" },
   { href: "/compatibility", label: "Compare tastes" },
 ];

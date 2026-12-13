@@ -1,7 +1,6 @@
 "use client";
 
 import { MotionConfig, Reorder } from "motion/react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { bollywoodFilms } from "@/lib/bollywood";
@@ -9,6 +8,7 @@ import { chooseProfileLook, needsProfileBackdrop, profileLooks, type ProfileLook
 import { letterboxdUsername } from "@/lib/letterboxd-import";
 import { parseDraft, readDraftText, saveDraft } from "@/lib/profile-draft";
 import type { RatedFilm } from "@/lib/ratings-taste";
+import { MoviePoster } from "../movie-poster";
 import { ProfileCard } from "../profile-card";
 import { ProfileLookReveal } from "../profile-look-reveal";
 import styles from "../site.module.css";
@@ -20,13 +20,6 @@ import type { Character, Choice, Credits, Movie, Profile } from "./types";
 const steps = ["Top four films", "Favorite genres", "Characters and directors", "Movie prompts", "Review"];
 const reviewStep = steps.length - 1;
 const emptyProfile: Profile = { movies: [], genres: [], characters: [], directors: [], hotTake: "", movieNight: "" };
-const archivePosters: Partial<Record<number, string>> = {
-  3085: "/posters/friday.jpg",
-  961: "/posters/general.jpg",
-  10331: "/posters/night.jpg",
-  10098: "/posters/kid.jpg",
-};
-
 function useMovieData<T>() {
   const [data, setData] = useState<T>();
   const [pending, setPending] = useState(false);
@@ -60,40 +53,6 @@ function useMovieData<T>() {
   }
 
   return { data, load, pending, error };
-}
-
-function Poster({ movie, eager = false }: { movie: Movie; eager?: boolean }) {
-  const [failedSources, setFailedSources] = useState<string[]>([]);
-  const artwork = movie.artwork;
-  const tmdb = typeof movie.poster === "string" && /^\/[\w-]+\.(jpe?g|png|webp)$/i.test(movie.poster)
-    ? `https://image.tmdb.org/t/p/w342${movie.poster}` : undefined;
-  const commons = artwork && typeof artwork.src === "string" &&
-    /^https:\/\/(?:thumb|upload)\.wikimedia\.org\/wikipedia\/commons\//.test(artwork.src) &&
-    typeof artwork.source === "string" && artwork.source.startsWith("https://commons.wikimedia.org/wiki/File:");
-  const src = [tmdb, archivePosters[movie.id], commons ? artwork.src : undefined]
-    .find((source) => source && !failedSources.includes(source));
-  const logo = commons && src === artwork.src && artwork.kind === "logo";
-  return (
-    <div className="movie-artwork">
-      <div className={`onboarding-poster${logo ? " onboarding-poster-logo" : ""}`} aria-hidden="true">
-        {src ? (
-          <Image
-            src={src}
-            width={342}
-            height={513}
-            alt=""
-            draggable={false}
-            loading={eager ? "eager" : "lazy"}
-            unoptimized
-            onError={() => setFailedSources((previous) => [...previous, src])}
-          />
-        ) : <span>{movie.title}</span>}
-      </div>
-      {commons && src === artwork.src && (
-        <a className="movie-artwork-credit" href={artwork.source} title={artwork.credit} target="_blank" rel="noreferrer">{artwork.credit}</a>
-      )}
-    </div>
-  );
 }
 
 function MovieTitle({ movie }: { movie: Movie }) {
@@ -273,7 +232,7 @@ function MoviePicker({ movies, update, letterboxdEnabled, genres, updateGenres }
             const selected = movies.some(({ id }) => id === movie.id);
             return (
               <li key={movie.id}>
-                <Poster movie={movie} />
+                <MoviePoster movie={movie} />
                 <MovieTitle movie={movie} />
                 <button type="button" className="button button-outline" disabled={selected || movies.length >= 4} onClick={() => update([...movies, movie])} aria-label={selected ? undefined : `Add ${movie.title} ${movie.year}`}>
                   {selected ? "Selected" : "Add"}
@@ -426,7 +385,7 @@ function ProfileEditorPreview({ profile, reviewing, look, nextLook, reorderMovie
                 {...(!reorderable && { tabIndex: -1 })}
               >
                 <div className={styles.editorPosterEntry}>
-                  <Poster movie={movie} eager />
+                  <MoviePoster movie={movie} eager />
                   <p>{movie.title}</p>
                   <span>{movie.year}</span>
                 </div>

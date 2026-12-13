@@ -1,0 +1,53 @@
+.workspace:global(.workspace) { max-width: 68rem; }
+.gate { max-width: 36rem; }
+.gate > p, .empty, .safety p, .visibility p { color: var(--muted); }
+.action, .report button { justify-self: start; }
+.consent { display: flex; align-items: baseline; gap: .55rem; padding-block: .5rem; }
+.status { margin-block-start: var(--space-3); color: var(--accent); font-weight: 600; width: fit-content; }
+
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-block: var(--space-3) var(--space-4);
+}
+
+.visibility { max-width: 36rem; }
+
+.visibility > summary, .safety > summary {
+  width: fit-content;
+  min-height: 44px;
+  padding-block: .65rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.visibility p, .safety p { margin-block: 0 var(--space-3); overflow-wrap: anywhere; }
+
+.feed { display: grid; gap: var(--space-5); }
+.queue, .matches { min-width: 0; }
+.feed h2 { font-size: 1.5rem; margin-block-end: var(--space-3); }
+.featured { display: grid; gap: var(--space-3); }
+.featured article { overflow-wrap: anywhere; }
+.queue .featured article[data-profile-theme] > header { min-height: 0; }
+.filmStage { --editor-film-gap: .625rem; position: relative; container-type: inline-size; }
+.filmStage .posters { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--editor-film-gap); }
+.genres { color: var(--movie-muted); font-size: .875rem; }
+.alignment { overflow-wrap: anywhere; }
+.alignment > p + p { color: var(--muted); }
+.safety { border-block-start: 1px solid var(--line); }
+.report { margin-block-start: var(--space-3); }
+.report label { display: grid; gap: .5rem; }
+.matches li { padding-block: var(--space-3); border-block-start: 1px solid var(--line); overflow-wrap: anywhere; }
+.matches h3 { font-size: 1.125rem; font-weight: 650; }
+.matches li > p { margin-block: .25rem .75rem; color: var(--muted); }
+.matches .safety { border: 0; }
+
+@media (max-width: 560px) {
+  .filmStage { --editor-film-gap: .4rem; }
+  .filmStage .posters p { font-size: .75rem; }
+}
+
+@media (min-width: 800px) {
+  .feed { grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 4rem); }
+}
