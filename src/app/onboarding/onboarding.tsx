@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { letterboxdUsername } from "@/lib/letterboxd-import";
 import { parseDraft, readDraftText, saveDraft } from "@/lib/profile-draft";
 import type { RatedFilm } from "@/lib/ratings-taste";
@@ -12,6 +12,7 @@ import { RatingsPreview } from "./ratings-preview";
 import type { Character, Choice, Credits, Movie, Profile } from "./types";
 
 const steps = ["Top four films", "Favorite genres", "Characters and directors", "Movie prompts", "Review"];
+const reviewStep = steps.length - 1;
 const emptyProfile: Profile = { movies: [], genres: [], characters: [], directors: [], hotTake: "", movieNight: "" };
 const archivePosters: Partial<Record<number, string>> = {
   3085: "/posters/friday.jpg",
@@ -360,8 +361,9 @@ type OnboardingOptions = { letterboxdEnabled: boolean; tmdbEnabled: boolean };
 
 function ProfileWizard({ letterboxdEnabled, tmdbEnabled }: OnboardingOptions) {
   const router = useRouter();
+  const resumeReview = useSearchParams().get("review") === "1";
   const [profile, setProfile] = useState(() => parseDraft(readDraftText()) ?? emptyProfile);
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(() => resumeReview && profile.movies.length === 4 ? reviewStep : 0);
   const [status, setStatus] = useState("");
   const [accountRequired, setAccountRequired] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -400,18 +402,19 @@ function ProfileWizard({ letterboxdEnabled, tmdbEnabled }: OnboardingOptions) {
   function goTo(next: number) {
     setStep(next);
     setStatus("");
+    setAccountRequired(false);
     requestAnimationFrame(() => heading.current?.focus());
   }
 
-  function save(preview = false) {
+  function saveBrowserDraft() {
     try {
       saveDraft(profile);
+      setStatus("Profile draft saved in this browser.");
+      return true;
     } catch {
       setStatus("This browser could not save your profile draft.");
-      return;
+      return false;
     }
-    if (preview) router.push("/discover");
-    else setStatus("Profile draft saved in this browser.");
   }
 
   function syncProfile(operation: "load" | "save") {
@@ -422,7 +425,7 @@ function ProfileWizard({ letterboxdEnabled, tmdbEnabled }: OnboardingOptions) {
         const result = operation === "load" ? await loadProfile() : await saveProfile(profile);
         if (result.profile) {
           setProfile(result.profile);
-          goTo(4);
+          goTo(reviewStep);
         }
         setStatus(result.message);
         setAccountRequired(Boolean(result.accountRequired));
@@ -463,21 +466,28 @@ function ProfileWizard({ letterboxdEnabled, tmdbEnabled }: OnboardingOptions) {
       {step === 0 && <div className="onboarding-actions">
         <button className="button button-outline" disabled={pending} onClick={() => syncProfile("load")}>Load saved profile</button>
       </div>}
-      {step > 0 && step < 4 && <p className="muted">Optional. You can continue without adding anything here.</p>}
+      {step > 0 && step < reviewStep && <p className="muted">Optional. You can continue without adding anything here.</p>}
       {panels[step]}
       <div className="onboarding-actions">
         {step > 0 && <button className="button button-outline" disabled={pending} onClick={() => goTo(step - 1)}>Back</button>}
-        {step < 4
-          ? <button className="button button-primary" disabled={pending || (step === 0 && profile.movies.length !== 4)} onClick={() => goTo(step + 1)}>{step === 3 ? "Review profile" : "Continue"}</button>
+        {step < reviewStep
+          ? <button className="button button-primary" disabled={pending || (step === 0 && profile.movies.length !== 4)} onClick={() => goTo(step + 1)}>{step + 1 === reviewStep ? "Review profile" : "Continue"}</button>
           : <>
             <button className="button button-primary" disabled={pending} onClick={() => syncProfile("save")}>Save private profile</button>
-            <button className="button button-outline" disabled={pending} onClick={() => save()}>Save draft on this device</button>
-            <button className="button button-outline" disabled={pending} onClick={() => save(true)}>Save draft and preview matches</button>
+            <button className="button button-outline" disabled={pending} onClick={saveBrowserDraft}>Save draft on this device</button>
           </>}
       </div>
       {pending && <p role="status">Connecting to your account…</p>}
       {status && <p role="status">{status}</p>}
-      {accountRequired && <div><Link className="button button-outline" href="/account">Go to account</Link></div>}
+      {accountRequired && (
+        <div>
+          {step === reviewStep ? (
+            <button className="button button-outline" type="button" onClick={() => {
+              if (saveBrowserDraft()) router.push("/account");
+            }}>Save draft and go to account</button>
+          ) : <Link className="button button-outline" href="/account">Go to account</Link>}
+        </div>
+      )}
     </section>
   );
 }

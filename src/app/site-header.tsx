@@ -9,7 +9,6 @@ const appLinks = [
   { href: "/onboarding", label: "Build a profile" },
   { href: "/preview", label: "Sample profile" },
   { href: "/compatibility", label: "Compare tastes" },
-  { href: "/discover", label: "Discovery demo" },
 ];
 
 function Brand() {
@@ -95,11 +94,11 @@ export function SiteChrome({ children }: { children: ReactNode }) {
         <div className={styles.footerMain}>
           <div className={styles.footerBrand}>
             <Brand />
-            <p>Find someone who gets your taste in film.</p>
+            <p>For people who lead with their favorite films.</p>
           </div>
           <nav className={styles.footerLinks} aria-label="Explore reelationship">
             <Link href="/preview">Sample profile</Link>
-            <Link href="/discover">Discovery demo</Link>
+            <Link href="/onboarding">Build a profile</Link>
             <Link href="/account">Account</Link>
           </nav>
         </div>

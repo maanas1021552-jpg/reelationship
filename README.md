@@ -6,7 +6,7 @@ reelationship is a movie-based dating app in development. The goal is to help pe
 
 The landing page introduces cinematic profiles and shows an example of how shared movie preferences could start a conversation. The navigation includes a read-only example at `/preview`. The sample people and compatibility example are fictional. This milestone requires no API credentials or database.
 
-The app uses Next.js App Router, React, TypeScript, and Tailwind CSS. The [Plotapp-based Framer draft](https://framer.com/projects/DeaT343ERjNhoUTKOxdW) informs the shared navigation, Google Sans typography, and light palette across the homepage, profile builder, preview, comparison, discovery, and account.
+The app uses Next.js App Router, React, TypeScript, and Tailwind CSS. The [Plotapp-based Framer draft](https://framer.com/projects/DeaT343ERjNhoUTKOxdW) informs the shared navigation, Google Sans typography, and light palette across the homepage, profile builder, preview, comparison, and account.
 
 ## Run locally
 
@@ -15,7 +15,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. Check the **How it works** and **Match example** links, then choose **Compare film tastes** to open the interactive example. The footer links to **Sample profile**, **Discovery demo**, and **Account**. **Build your profile** opens onboarding. At a narrow viewport, use the **Menu** button to check the navigation and confirm the posters fit without horizontal scrolling. Use Tab and Enter to test the skip link and navigation.
+Open http://localhost:3000. Scroll past the four posters to see the progress line, the poster zoom, and the section reveals. Choose **Build your profile** to open onboarding or **Compare film tastes** to see the fictional comparison example. At a narrow viewport, use the **Menu** button to check the navigation and confirm the posters fit without horizontal scrolling. Use Tab and Enter to test the skip link and navigation.
 
 ```sh
 npm run lint
@@ -34,7 +34,7 @@ To use TMDB’s wider poster catalog, add either `TMDB_READ_ACCESS_TOKEN` or the
 
 ## Milestone 3 · Accounts and private profiles
 
-**Testing checkpoint.** The local signup form opened with the Supabase configuration. Live signup, email confirmation, sign-out, and sign-in are deferred. Continue discovery development with fictional profiles and simulated interactions. Resume the live account checks before enabling discovery for real users.
+**Testing checkpoint.** The local signup form opens with the Supabase configuration. Before a public rollout, verify live signup, email confirmation, sign-out, sign-in, and private profile access with two separate accounts.
 
 1. Create a Supabase project and enable **Email** authentication with email confirmation. Under **Authentication → URL Configuration**, set the Site URL to the exact app origin you use, such as `http://127.0.0.1:3000`.
 2. In the **Confirm signup** email template, replace `{{ .ConfirmationURL }}` in the confirmation link with `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`.
@@ -47,7 +47,7 @@ To use TMDB’s wider poster catalog, add either `TMDB_READ_ACCESS_TOKEN` or the
 
 4. Run [the private profiles migration](supabase/migrations/20261203000000_private_cinematic_profiles.sql) in the Supabase SQL Editor or deploy it through your migration workflow. Restart the dev server.
 
-Open **Account**, create an account, and follow the confirmation email. In onboarding, make a profile or use your existing browser draft and choose **Save private profile** on the review step. Sign out and back in, then choose **Load saved profile** on the first onboarding step. On a second account, verify that it reports no saved profile. The Account page also lets you delete the profile and its saved film selections.
+In onboarding, build a profile and choose **Save private profile**. If you're signed out, choose **Save draft and go to account**, then sign in or create an account and follow the confirmation email. Returning in the same browser opens the draft at the review step so you can save it to your account. Sign out and back in, then open the profile builder and choose **Load saved profile** on the first step. On a second account, verify that it reports no saved profile. The Account page also lets you delete the profile and its saved film selections.
 
 Supabase Auth owns email and account identity. PostgreSQL stores private preferences in `cinematic_profiles` and ordered film selections in `cinematic_favorite_movies`, keyed by stable TMDB IDs. Optional selection labels and IDs are stored together as JSON arrays. Row-level policies restrict reads and deletion to the owner. One database function replaces the four film rows and updates preferences atomically. The signup age checkbox is self-attestation. Profiles remain private in this milestone.
 
@@ -55,7 +55,7 @@ The [SQL access checks](supabase/tests/private_cinematic_profiles.sql) can run a
 
 ### Film artwork
 
-The sample profile uses archival posters marked public domain in the United States on Wikimedia Commons. The four posters stay aligned in their grid as the page scrolls. The “How it works” steps fade in once and respect the operating system’s reduced-motion setting.
+The sample profile uses archival posters marked public domain in the United States on Wikimedia Commons. The homepage zooms the artwork inside the four stationary poster frames as you scroll. The progress line tracks the page, and the steps and match example reveal once. Reduced motion shows the complete page without animation.
 
 - [His Girl Friday](https://commons.wikimedia.org/wiki/File:His_Girl_Friday_(1940_poster).jpg)
 - [The General](https://commons.wikimedia.org/wiki/File:The_general_movie_poster.jpg)
@@ -77,25 +77,17 @@ For each signal, Jaccard similarity is shared weight divided by union weight. Th
 
 Run `npm test` with Node 22.18 or newer to verify scoring, cold starts, duplicate handling, symmetry, and the synthetic ordering example. Maya and Jordan tie Maya and Lee under the overlap baseline. The weighted method ranks Jordan higher because of the shared top-ranked film and additional preference evidence. This example tests the intended ordering; real-world ranking quality and mutual interest still require observed data and evaluation.
 
-## Milestone 5 · Discovery demo
-
-Open `/discover` to browse as one of four fictional profiles. Candidates are ordered by the weighted compatibility score. A pass or like removes that candidate from the current profile’s queue. To try a match, browse as Maya and like Jordan, then switch to Jordan and like Maya. Matches appear for both profiles. All choices are in memory for the current page visit. **Reset demo** clears them.
-
-From onboarding, choose **Save draft and preview matches** to rank the fictional profiles against your browser draft. Discovery uses the draft’s ordered films, genres, and directors and shows the shared preferences. Select **Your draft** under **Browse as** to return to that view. Mutual matches are simulated between fictional profiles.
-
-This demo uses no Supabase data and writes no account or interaction records. Real discovery remains pending live Auth checks, profile visibility and eligibility rules, blocking, and database-backed interaction policies.
-
 ### Public Letterboxd favorites
 
 Open **Link Letterboxd** in the profile builder. In a desktop browser, sign in to Letterboxd and click **Export Data** on its [export page](https://letterboxd.com/user/exportdata/). Choose or drop the downloaded ZIP into reelationship without unzipping it. The app reads the archive in the browser, matches the pinned favorites in order, and previews the result before you select **Use these films**. Add any unmatched favorites through movie search.
 
-Choose **Analyze my ratings** to try the taste preview. It samples up to 12 films rated at least four stars and up to six more recent lower ratings, then looks up TMDB genre and cast credits. Film titles, release years, or identifiers go to the catalog. The ZIP, ratings, and preference calculations stay in the browser. Switch the favorite cutoff between 4, 4½, and 5 stars to compare the same sample. Higher cutoffs remove some favorite films from the calculation and keep the lower-rated comparison films. The model gives more weight to higher-billed cast and pulls estimates toward neutral when evidence is sparse. Results show sample coverage and example films. Check the genres you want to add to your profile. They become ordinary genre choices and are used in the draft discovery preview.
+Choose **Analyze my ratings** to try the taste preview. It samples up to 12 films rated at least four stars and up to six more recent lower ratings, then looks up TMDB genre and cast credits. Film titles, release years, or identifiers go to the catalog. The ZIP, ratings, and preference calculations stay in the browser. Switch the favorite cutoff between 4, 4½, and 5 stars to compare the same sample. Higher cutoffs remove some favorite films from the calculation and keep the lower-rated comparison films. The model gives more weight to higher-billed cast and pulls estimates toward neutral when evidence is sparse. Results show sample coverage and example films. Check the genres you want to add to your profile.
 
 [Letterboxd API access](https://letterboxd.com/api-beta/access/) is by application. Approved projects can add `LETTERBOXD_CLIENT_ID` and `LETTERBOXD_CLIENT_SECRET` to `.env.local` and restart to enable direct import. The importer uses the [documented API flow](https://api-docs.letterboxd.com/) and looks up each film by its linked TMDB ID or by title and year.
 
 ### Shared-genre scenes
 
-Comparison and discovery cycle through 26 illustrated scenes across nine genre families. Comparison examples include **Sam + Avery** for sci-fi, **Maya + Jordan** for romance, and **Casey + Avery** for action. Use **Next scene** to advance through their shared genres. Reduced motion shows a still illustration. Unsupported or unshared genres do not produce a scene.
+The comparison example cycles through 26 illustrated scenes across nine genre families. Example pairs include **Sam + Avery** for sci-fi, **Maya + Jordan** for romance, and **Casey + Avery** for action. Use **Next scene** to advance through their shared genres. Reduced motion shows a still illustration. Unsupported or unshared genres do not produce a scene.
 
 
 ### Verify the movie APIs locally

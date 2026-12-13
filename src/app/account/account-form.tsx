@@ -32,7 +32,7 @@ export function AccountForm() {
       <section className="workspace-panel" aria-label="Signed-in account">
         <p>Signed in as {account.email}</p>
         <div className="onboarding-actions">
-          <Link className="button button-primary" href="/onboarding">Edit cinematic profile</Link>
+          <Link className="button button-primary" href="/onboarding?review=1">Edit cinematic profile</Link>
           <form action={submitSignOut}>
             <button className="button button-outline" disabled={signingOut}>Sign out</button>
           </form>

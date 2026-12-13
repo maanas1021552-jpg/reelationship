@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { Suspense } from "react";
 import { Onboarding } from "./onboarding";
 import { usesTmdb } from "@/lib/movie-catalog";
 
@@ -10,10 +11,12 @@ export default function OnboardingPage() {
   return (
     <main id="main" className="shell section workspace flex-1" tabIndex={-1}>
       <h1>Your cinematic profile.</h1>
-      <Onboarding
-        letterboxdEnabled={Boolean(process.env.LETTERBOXD_CLIENT_ID?.trim() && process.env.LETTERBOXD_CLIENT_SECRET?.trim())}
-        tmdbEnabled={tmdbEnabled}
-      />
+      <Suspense fallback={<p className="workspace-status" role="status">Loading profile builder…</p>}>
+        <Onboarding
+          letterboxdEnabled={Boolean(process.env.LETTERBOXD_CLIENT_ID?.trim() && process.env.LETTERBOXD_CLIENT_SECRET?.trim())}
+          tmdbEnabled={tmdbEnabled}
+        />
+      </Suspense>
       <footer className="movie-credits">
         <h2>Movie data credits</h2>
         {tmdbEnabled ? (

@@ -8,7 +8,7 @@ export async function GET(request: Request) {
   let location = "/account?confirmation=failed";
   if (supabase && tokenHash && url.searchParams.get("type") === "email") {
     const { error } = await supabase.auth.verifyOtp({ type: "email", token_hash: tokenHash });
-    if (!error) location = "/onboarding";
+    if (!error) location = "/onboarding?review=1";
   }
 
   return new Response(null, {

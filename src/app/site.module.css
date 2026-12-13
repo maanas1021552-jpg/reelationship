@@ -140,6 +140,26 @@
 
 .heroCopy :global(.button-primary) { min-height: 54px; }
 
+@media (prefers-reduced-motion: no-preference) {
+  .hero :global(.sample-poster) img { transform: scale(var(--poster-zoom, 1)); }
+}
+
+.progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 5;
+  height: 3px;
+  background: var(--accent);
+  pointer-events: none;
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.site [data-reveal]:focus-within {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
 .how,
 .matchSection {
   scroll-margin-block-start: calc(var(--header-height) + 0.75rem);
@@ -292,4 +312,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sectionLink { transition: none; }
+  .progress { display: none; }
+  .site [data-reveal], .site [data-reveal-steps] > li {
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }

@@ -10,14 +10,6 @@ export function readDraftText(): string | null {
   }
 }
 
-export function subscribeToDraft(onChange: () => void) {
-  function onStorage(event: StorageEvent) {
-    if (event.storageArea === localStorage && (event.key === storageKey || event.key === null)) onChange();
-  }
-  window.addEventListener("storage", onStorage);
-  return () => window.removeEventListener("storage", onStorage);
-}
-
 export function parseDraft(text: string | null): Profile | null {
   if (!text) return null;
   try {

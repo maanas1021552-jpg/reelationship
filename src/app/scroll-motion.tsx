@@ -1,49 +1,73 @@
 "use client";
 
-import { animate, inView } from "motion";
+import { animate, inView, scroll } from "motion";
 import { useEffect, useRef, type ReactNode } from "react";
+import styles from "./site.module.css";
 
-export function StepReveal({ children, className }: { children: ReactNode; className: string }) {
-  const element = useRef<HTMLOListElement>(null);
+export function LandingMotion({ children }: { children: ReactNode }) {
+  const main = useRef<HTMLElement>(null);
+  const indicator = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const target = element.current;
-    if (!target || !("IntersectionObserver" in window)) return;
+    const page = main.current;
+    const progress = indicator.current;
+    if (!page || !progress) return;
 
+    const profile = page.querySelector<HTMLElement>(".sample-profile");
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let unobserve: (() => void) | undefined;
-    let played = false;
-    let animations: ReturnType<typeof animate>[] = [];
+    const played = new Set<Element>();
+    const animations: ReturnType<typeof animate>[] = [];
+    const unbind: (() => void)[] = [];
 
     function stop() {
-      unobserve?.();
-      animations.forEach((animation) => animation.cancel());
-      animations = [];
+      unbind.splice(0).forEach((cleanup) => cleanup());
+      animations.splice(0).forEach((animation) => animation.cancel());
+      progress?.style.removeProperty("transform");
+      profile?.style.removeProperty("--poster-zoom");
     }
 
-    function observe() {
+    function start() {
       stop();
-      if (!target || preference.matches || played) return;
-      // A callback without an exit handler is observed once by Motion.
-      unobserve = inView(target, () => {
-        played = true;
-        animations = Array.from(target.children, (item, index) =>
-          animate(item, { opacity: [0.85, 1] }, {
-            duration: 0.48,
-            delay: index * 0.04,
+      if (!page || !progress || preference.matches) return;
+
+      unbind.push(scroll((position, { y }) => {
+        progress.style.transform = `scaleX(${y.scrollLength > 0 ? position : 0})`;
+      }));
+
+      if (profile) {
+        unbind.push(scroll((position) => {
+          profile.style.setProperty("--poster-zoom", String(1 + position * 0.1));
+        }, { target: profile, offset: ["start 0.8", "end 0.25"] }));
+      }
+
+      if ("IntersectionObserver" in window) {
+        const steps = Array.from(page.querySelectorAll("[data-reveal-steps] > li"));
+        const targets = [...page.querySelectorAll("[data-reveal]"), ...steps].filter((target) => !played.has(target));
+        unbind.push(inView(targets, (target) => {
+          played.add(target);
+          if (target.contains(document.activeElement)) return;
+          const delay = Math.max(0, steps.indexOf(target)) * 0.065;
+          animations.push(animate(target, { opacity: [0.82, 1], transform: ["translateY(16px)", "translateY(0)"] }, {
+            duration: 0.5,
+            delay,
             ease: [0.22, 1, 0.36, 1],
-          }),
-        );
-      }, { amount: 0.2 });
+          }));
+        }, { amount: 0.2 }));
+      }
     }
 
-    observe();
-    preference.addEventListener("change", observe);
+    start();
+    preference.addEventListener("change", start);
     return () => {
-      preference.removeEventListener("change", observe);
+      preference.removeEventListener("change", start);
       stop();
     };
   }, []);
 
-  return <ol ref={element} className={className}>{children}</ol>;
+  return (
+    <main id="main" className="flex-1" tabIndex={-1} ref={main}>
+      <div ref={indicator} className={styles.progress} aria-hidden="true" />
+      {children}
+    </main>
+  );
 }

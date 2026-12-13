@@ -33,7 +33,7 @@ export async function authenticate(_previous: string, form: FormData) {
     if (error) return "Could not sign in. Check your credentials and confirm your email.";
   }
 
-  redirect("/onboarding");
+  redirect("/onboarding?review=1");
 }
 
 export async function signOut() {

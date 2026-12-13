@@ -10,7 +10,7 @@ export default function CompatibilityPage() {
       <h1>Compare film tastes.</h1>
       <p className="workspace-intro">Compare two fictional profiles. Their shared genres set the scene.</p>
       <Comparison />
-      <Link href="/discover" className="button button-outline discovery-link">Try discovery demo</Link>
+      <Link href="/onboarding" className="button button-outline workspace-cta">Build your profile</Link>
     </main>
   );
 }

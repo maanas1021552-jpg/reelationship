@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     default: "reelationship | Four films. One first date.",
     template: "%s | reelationship",
   },
-  description: "Build your cinematic identity and discover people who share your taste in films, characters, and stories.",
+  description: "Build a reelationship profile from your favorite films, genres, directors, and movie opinions.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
