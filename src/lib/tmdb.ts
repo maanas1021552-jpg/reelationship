@@ -6,6 +6,7 @@ type TmdbMovie = {
   title: string;
   release_date?: string;
   poster_path: string | null;
+  backdrop_path?: string | null;
   original_language?: string;
   adult?: boolean;
 };
@@ -49,8 +50,15 @@ export async function tmdb<T>(path: string, revalidate: number): Promise<T> {
   return response.json();
 }
 
-function toMovie({ id, title, release_date, poster_path, original_language }: TmdbMovie): Movie {
-  return { id, title, year: release_date?.slice(0, 4) ?? "", poster: poster_path, originalHindi: original_language === "hi" };
+function toMovie({ id, title, release_date, poster_path, backdrop_path, original_language }: TmdbMovie): Movie {
+  return {
+    id,
+    title,
+    year: release_date?.slice(0, 4) ?? "",
+    poster: poster_path,
+    backdrop: backdrop_path ?? null,
+    originalHindi: original_language === "hi",
+  };
 }
 
 export async function movieById(id: number): Promise<Movie | null> {

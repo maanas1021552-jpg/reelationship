@@ -1,0 +1,68 @@
+.backdrop {
+  --frame-transparent: color-mix(in srgb, var(--movie-frame) 35%, transparent);
+  --backdrop-detail: color-mix(in srgb, var(--look-accent) 37%, transparent);
+  --backdrop-soft: color-mix(in srgb, var(--look-accent) 16%, transparent);
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  block-size: clamp(14rem, 34vw, 22rem);
+  border-radius: var(--panel-radius) var(--panel-radius) 0 0;
+  background-image:
+    linear-gradient(to top, var(--movie-frame), color-mix(in srgb, var(--movie-frame) 82%, transparent) 24%,
+      transparent 70%, var(--frame-transparent)),
+    linear-gradient(95deg, var(--movie-frame), color-mix(in srgb, var(--movie-frame) 85%, transparent) 29%,
+      var(--frame-transparent) 61%, transparent 100%),
+    var(--look-image, none),
+    var(--look-texture, none);
+  background-size: cover;
+  background-position: center, center, var(--look-image-position, 60% 45%), center;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+.backdrop[data-technique="curtain"] {
+  --look-texture: repeating-linear-gradient(90deg, var(--movie-frame) 0 12px,
+    var(--backdrop-detail) 29px, var(--backdrop-soft) 36px, var(--movie-frame) 55px);
+}
+
+.backdrop[data-technique="scan"] {
+  --look-texture:
+    repeating-linear-gradient(90deg, transparent 0 12px, var(--backdrop-detail) 13px 14px, transparent 15px 28px),
+    repeating-linear-gradient(0deg, transparent 0 7px, var(--backdrop-soft) 8px 9px);
+}
+
+.backdrop[data-technique="orbit"] {
+  --look-texture: repeating-radial-gradient(ellipse at 74% 43%, transparent 0 22px,
+    var(--backdrop-detail) 23px 24px, transparent 25px 41px, var(--backdrop-soft) 42px 43px);
+}
+
+.backdrop[data-technique="iris"] {
+  --look-texture: conic-gradient(from 14deg at 74% 46%, var(--backdrop-soft) 0deg 58deg, transparent 59deg 119deg,
+    var(--backdrop-detail) 120deg 178deg, transparent 179deg 239deg, var(--backdrop-soft) 240deg 298deg, transparent 299deg);
+}
+
+.backdrop[data-technique="fold"] {
+  --look-texture: linear-gradient(135deg, transparent 27%, var(--backdrop-soft) 27% 52%, transparent 52%),
+    linear-gradient(225deg, var(--backdrop-detail) 0 35%, transparent 35% 65%, var(--backdrop-soft) 65%);
+}
+
+.backdrop[data-technique="horizon"] {
+  --look-texture:
+    radial-gradient(circle at 76% 44%, var(--backdrop-detail) 0 14%, transparent 14.5%),
+    repeating-linear-gradient(178deg, transparent 0 21px, var(--backdrop-soft) 22px 26px);
+}
+
+.backdrop[data-technique="ink"] {
+  --look-texture: radial-gradient(ellipse at 80% 32%, var(--backdrop-detail), transparent 37%),
+    radial-gradient(ellipse at 68% 68%, var(--backdrop-soft), transparent 40%);
+}
+
+.backdrop[data-technique="ribbon"] {
+  --look-texture: repeating-linear-gradient(142deg, transparent 0 31px, var(--backdrop-soft) 32px 42px,
+    var(--backdrop-detail) 43px 45px, transparent 46px 65px);
+}
+
+.backdrop[data-technique="shutter"] {
+  --look-texture: repeating-linear-gradient(165deg, var(--backdrop-soft) 0 31px,
+    var(--backdrop-detail) 32px 34px, transparent 35px 53px);
+}

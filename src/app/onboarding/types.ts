@@ -10,6 +10,7 @@ export type Movie = {
   title: string;
   year: string;
   poster: string | null;
+  backdrop?: string | null;
   originalHindi?: boolean;
   artwork?: MovieArtwork | null;
 };

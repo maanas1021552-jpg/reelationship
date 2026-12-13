@@ -3,11 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { bollywoodFilms, isBollywoodMovie } from "@/lib/bollywood";
+import { bollywoodFilms } from "@/lib/bollywood";
+import { chooseProfileLook, needsProfileBackdrop, profileLooks, type ProfileLook } from "@/lib/profile-looks";
 import { letterboxdUsername } from "@/lib/letterboxd-import";
 import { parseDraft, readDraftText, saveDraft } from "@/lib/profile-draft";
 import type { RatedFilm } from "@/lib/ratings-taste";
 import { ProfileCard } from "../profile-card";
+import { ProfileLookReveal } from "../profile-look-reveal";
 import styles from "../site.module.css";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition, type FormEvent, type ReactNode } from "react";
 import { loadProfile, saveProfile } from "./profile-actions";
@@ -299,9 +301,6 @@ function MoviePicker({ movies, update, letterboxdEnabled, genres, updateGenres }
           </ul>
         </section>
       )}
-      {movies.some(isBollywoodMovie) && (
-        <a className={`button button-outline ${styles.mobilePreviewLink}`} href="#profile-preview">View your profile preview</a>
-      )}
     </>
   );
 }
@@ -373,7 +372,12 @@ function CreditPicker({ profile, update }: { profile: Profile; update: (patch: P
   );
 }
 
-function ProfileEditorPreview({ profile, reviewing }: { profile: Profile; reviewing: boolean }) {
+function ProfileEditorPreview({ profile, reviewing, look, nextLook }: {
+  profile: Profile;
+  reviewing: boolean;
+  look?: ProfileLook;
+  nextLook?: () => void;
+}) {
   const details = [
     ["Genres", profile.genres.map(({ name }) => name).join(", ")],
     ["Directors", profile.directors.map(({ name }) => name).join(", ")],
@@ -386,29 +390,32 @@ function ProfileEditorPreview({ profile, reviewing }: { profile: Profile; review
     <ProfileCard
       label={reviewing ? "Profile review" : "Live profile preview"}
       title="Your top four"
-      bollywood={profile.movies.some(isBollywoodMovie)}
+      look={look}
       badge={<span className={styles.profileBadge}>{profile.movies.length} of 4 films</span>}
     >
-      <ol className={styles.editorPosters} aria-label="Your top four films">
-        {Array.from({ length: 4 }, (_, index) => {
-          const movie = profile.movies[index];
-          return (
-            <li key={index}>
-              {movie ? (
-                <div key={movie.id} className={styles.editorPosterEntry}>
-                  <Poster movie={movie} eager />
-                  <p>{movie.title}</p>
-                  <span>{movie.year}</span>
-                </div>
-              ) : (
-                <div className={styles.editorEmptyPoster} aria-label={`Film slot ${index + 1} is empty`}>
-                  <span aria-hidden="true">{index + 1}</span>
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+      <div className={styles.editorFilmStage}>
+        <ol className={styles.editorPosters} aria-label="Your top four films">
+          {Array.from({ length: 4 }, (_, index) => {
+            const movie = profile.movies[index];
+            return (
+              <li key={index}>
+                {movie ? (
+                  <div key={movie.id} className={styles.editorPosterEntry}>
+                    <Poster movie={movie} eager />
+                    <p>{movie.title}</p>
+                    <span>{movie.year}</span>
+                  </div>
+                ) : (
+                  <div className={styles.editorEmptyPoster} aria-label={`Film slot ${index + 1} is empty`}>
+                    <span aria-hidden="true">{index + 1}</span>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+        {look && <ProfileLookReveal key={look.key} technique={look.technique} />}
+      </div>
       {details.length > 0 && (
         <dl className={`${styles.assemblyPreferences} ${styles.editorPreferences}`}>
           {details.map(([label, value]) => (
@@ -418,6 +425,12 @@ function ProfileEditorPreview({ profile, reviewing }: { profile: Profile; review
             </div>
           ))}
         </dl>
+      )}
+      {look && (
+        <div className={styles.profileLookControls}>
+          <p aria-live="polite">Inspired by <span>{look.title}</span></p>
+          {nextLook && <button type="button" onClick={nextLook}>Next look</button>}
+        </div>
       )}
       {reviewing && (
         <div className={styles.profileReviewNote}>
@@ -440,8 +453,18 @@ function ProfileWizard({ letterboxdEnabled, tmdbEnabled }: OnboardingOptions) {
   const [accountRequired, setAccountRequired] = useState(false);
   const [pending, startTransition] = useTransition();
   const heading = useRef<HTMLHeadingElement>(null);
+  const looks = profileLooks(profile.movies, profile.directors);
+  const lookKeys = looks.map(({ key }) => key);
+  const [selection, setSelection] = useState(() => ({ keys: lookKeys, active: looks.at(0)?.key }));
+  if (lookKeys.length !== selection.keys.length || lookKeys.some((key, index) => key !== selection.keys[index])) {
+    setSelection({ keys: lookKeys, active: chooseProfileLook(looks, selection.keys, selection.active) });
+  }
+  const activeIndex = looks.findIndex(({ key }) => key === selection.active);
+  const activeLook = looks[activeIndex];
   const catalogIds = profile.movies.filter((movie) =>
-    movie.originalHindi === undefined || (!movie.poster && (tmdbEnabled || movie.artwork === undefined)))
+    movie.originalHindi === undefined ||
+    (!movie.poster && (tmdbEnabled || movie.artwork === undefined)) ||
+    (tmdbEnabled && needsProfileBackdrop(movie)))
     .map(({ id }) => id).join(",");
 
   useEffect(() => {
@@ -462,6 +485,7 @@ function ProfileWizard({ letterboxdEnabled, tmdbEnabled }: OnboardingOptions) {
             ...movie,
             originalHindi: movie.originalHindi ?? fresh.originalHindi,
             poster: movie.poster || fresh.poster,
+            backdrop: movie.backdrop === undefined ? fresh.backdrop ?? null : movie.backdrop,
             artwork: movie.artwork === undefined && !movie.poster ? fresh.artwork ?? null : movie.artwork,
           };
         }),
@@ -533,7 +557,14 @@ function ProfileWizard({ letterboxdEnabled, tmdbEnabled }: OnboardingOptions) {
   return (
     <div className={styles.profileEditor}>
       <div id="profile-preview" className={styles.editorPreview} tabIndex={-1}>
-        <ProfileEditorPreview profile={profile} reviewing={step === reviewStep} />
+        <ProfileEditorPreview
+          profile={profile}
+          reviewing={step === reviewStep}
+          look={activeLook}
+          nextLook={looks.length > 1
+            ? () => setSelection({ keys: lookKeys, active: looks[(activeIndex + 1) % looks.length].key })
+            : undefined}
+        />
       </div>
       <section aria-labelledby="onboarding-step" className={`workspace-panel ${styles.editorControls}`}>
         <div className="onboarding-progress">
@@ -548,6 +579,9 @@ function ProfileWizard({ letterboxdEnabled, tmdbEnabled }: OnboardingOptions) {
         {step > 0 && step < reviewStep && <p className="muted">Optional. You can continue without adding anything here.</p>}
         {step === reviewStep && <p className="muted">Check your films and preferences before saving.</p>}
         {panels[step]}
+        {activeLook && step !== reviewStep && (
+          <a className={`button button-outline ${styles.mobilePreviewLink}`} href="#profile-preview">View your profile preview</a>
+        )}
         <div className="onboarding-actions">
           {step > 0 && <button className="button button-outline" disabled={pending} onClick={() => goTo(step - 1)}>Back</button>}
           {step < reviewStep

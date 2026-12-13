@@ -229,81 +229,83 @@
   color: var(--movie-ink);
 }
 
-.profileAssembly[data-profile-theme="bollywood"] {
-  --movie-frame: #46132f;
-  --movie-ink: #fff1d3;
-  --movie-muted: #f0cdb7;
-  --marquee-gold: #ffc66a;
+.profileAssembly[data-profile-theme] {
+  --movie-muted: color-mix(in srgb, #fff0e4 82%, var(--look-accent));
+  --look-border: color-mix(in srgb, var(--look-accent) 60%, var(--movie-frame));
   position: relative;
   isolation: isolate;
-  box-shadow: inset 0 0 0 1px #a65368;
+  box-shadow: inset 0 0 0 1px var(--look-border);
 }
 
-.profileAssembly[data-profile-theme="bollywood"]::before,
-.profileAssembly[data-profile-theme="bollywood"]::after {
+.profileAssembly[data-profile-theme]::before {
   position: absolute;
+  inset: .375rem;
+  border: 1px solid var(--look-border);
+  border-radius: calc(var(--panel-radius) - .375rem);
   pointer-events: none;
   content: "";
 }
 
-.profileAssembly[data-profile-theme="bollywood"]::before {
-  inset: .375rem;
-  border: 3px double #be8656;
-  border-radius: calc(var(--panel-radius) - .375rem);
-}
+.profileAssembly[data-profile-theme="curtain"]::before,
+.profileAssembly[data-profile-theme="fold"]::before { border-style: double; border-width: 3px; }
+.profileAssembly[data-profile-theme="scan"]::before { border-style: dashed; }
 
-.profileAssembly[data-profile-theme="bollywood"]::after {
+.profileAssembly[data-profile-theme="curtain"]::after {
+  position: absolute;
   inset: auto calc(50% - 2rem) .25rem;
   height: .5rem;
   background:
-    radial-gradient(circle closest-side, var(--marquee-gold) 90%, transparent) 22% center / .25rem .25rem no-repeat,
-    radial-gradient(circle closest-side, var(--marquee-gold) 90%, transparent) 78% center / .25rem .25rem no-repeat,
-    radial-gradient(circle closest-side, var(--marquee-gold) 90%, transparent) center / .5rem .5rem no-repeat,
+    radial-gradient(circle closest-side, var(--look-accent) 90%, transparent) 22% center / .25rem .25rem no-repeat,
+    radial-gradient(circle closest-side, var(--look-accent) 90%, transparent) 78% center / .25rem .25rem no-repeat,
+    radial-gradient(circle closest-side, var(--look-accent) 90%, transparent) center / .5rem .5rem no-repeat,
     var(--movie-frame);
+  pointer-events: none;
+  content: "";
 }
 
-.profileAssembly[data-profile-theme="bollywood"] .assemblyHeader :is(h3, h4) { color: var(--marquee-gold); }
-.profileAssembly[data-profile-theme="bollywood"] .profileBadge { border-color: #b3765b; background: #652444; }
-.profileAssembly[data-profile-theme="bollywood"] .editorEmptyPoster { border-color: #bc8383; background: #5a2442; }
-.profileAssembly[data-profile-theme="bollywood"] .profileReviewNote { background: #ffdca0; }
+.profileAssembly[data-profile-theme] .assemblyHeader {
+  align-items: start;
+  min-height: clamp(6.5rem, 10vw, 8rem);
+}
+.profileAssembly[data-profile-theme] .assemblyHeader :is(h3, h4) { color: var(--look-accent); }
+.profileAssembly[data-profile-theme] .profileBadge {
+  border-color: var(--look-border);
+  background: color-mix(in srgb, var(--movie-frame) 85%, var(--look-accent));
+}
+.profileAssembly[data-profile-theme] .editorEmptyPoster {
+  border-color: var(--look-border);
+  background: color-mix(in srgb, var(--movie-frame) 76%, transparent);
+}
+.profileAssembly[data-profile-theme] .profileReviewNote { background: var(--look-accent); }
+.profileAssembly[data-profile-theme] .assemblyPreferences { border-color: var(--look-border); }
+.profileAssembly[data-profile-theme] .assemblyPreferences dd::before { background: var(--look-border); }
 
-.bollywoodCurtain { display: none; }
-
-@media (prefers-reduced-motion: no-preference) {
-  .bollywoodCurtain {
-    position: absolute;
-    z-index: 1;
-    inset: .65rem;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    overflow: hidden;
-    border-radius: calc(var(--panel-radius) - .65rem);
-    pointer-events: none;
-  }
-
-  .bollywoodCurtain span {
-    --curtain-exit: -104%;
-    opacity: 0;
-    border-inline-end: 2px solid #ffc66a;
-    background: repeating-linear-gradient(90deg, #641437 0, #a9385c .75rem, #7a1f46 1.45rem, #641437 2.25rem);
-  }
-
-  .bollywoodCurtain span + span {
-    --curtain-exit: 104%;
-    border-inline-start: 2px solid #ffc66a;
-    border-inline-end: 0;
-  }
-
-  .bollywoodCurtain[data-open] span {
-    animation: curtain-open .72s cubic-bezier(.65, 0, .22, 1) both;
-  }
+.profileLookControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem .875rem;
+  padding-block-start: .625rem;
+  border-block-start: 1px solid var(--look-border);
+  font-size: .85rem;
 }
 
-@keyframes curtain-open {
-  0% { transform: translateX(0); opacity: 1; }
-  55% { opacity: 1; }
-  100% { transform: translateX(var(--curtain-exit)); opacity: 0; }
+.profileLookControls p { color: var(--movie-muted); overflow-wrap: anywhere; }
+.profileLookControls p span { color: var(--look-accent); font-weight: 650; }
+
+.profileLookControls button {
+  min-height: 44px;
+  padding-inline: .75rem;
+  border: 1px solid var(--look-border);
+  border-radius: 100vw;
+  color: var(--look-accent);
+  font-weight: 650;
+  cursor: pointer;
 }
+
+.profileLookControls button:hover { background: color-mix(in srgb, var(--movie-frame) 80%, var(--look-accent)); }
+.profileLookControls button:focus-visible { outline-color: var(--look-accent); }
 
 .assemblyHeader { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
 .assemblyHeader p, .assemblyPreferences dt { color: var(--movie-muted); font-size: .8125rem; }
@@ -386,11 +388,16 @@
 .starterFilms ul { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-start: .625rem; }
 .starterFilms li { max-width: 100%; }
 .selectedMovies:global(.movie-options) > li { grid-template-columns: minmax(0, 1fr) auto; }
+.editorFilmStage {
+  --editor-film-gap: clamp(.4rem, 1.1vw, .875rem);
+  position: relative;
+  container-type: inline-size;
+}
 .editorPosters {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: start;
-  gap: clamp(.4rem, 1.1vw, .875rem);
+  gap: var(--editor-film-gap);
 }
 .editorPosters li { min-width: 0; }
 .editorPosterEntry { font-size: .8rem; line-height: 1.25; overflow-wrap: anywhere; }
