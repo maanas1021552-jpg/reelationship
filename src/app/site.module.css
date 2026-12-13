@@ -67,7 +67,7 @@
   transition: background-color 150ms ease;
 }
 
-.sectionLink:hover { background: #ecebe7; }
+.sectionLink:hover { background: var(--surface-hover); }
 .headerAction { justify-self: end; }
 
 .appNav { display: flex; gap: clamp(0.75rem, 1.65vw, 1.5rem); }
@@ -492,7 +492,7 @@
 .match h2 { font-size: clamp(1.8rem, 4vw, 3rem); }
 .match p { font-size: clamp(1rem, 1.55vw, 1.125rem); }
 .match cite { font-style: normal; }
-.match blockquote { max-width: 58ch; color: #4d3335; }
+.match blockquote { max-width: 58ch; color: var(--muted); }
 .match .actions { margin-top: 0.25rem; }
 
 .footer {

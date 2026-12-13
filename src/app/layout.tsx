@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { siteThemeScript } from "@/lib/site-theme";
 import { SiteChrome } from "./site-header";
 import "@fontsource-variable/google-sans";
 import "@fontsource-variable/geist";
@@ -14,7 +15,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: siteThemeScript }} />
+      </head>
       <body className="min-h-dvh flex flex-col antialiased">
         <SiteChrome>{children}</SiteChrome>
       </body>
