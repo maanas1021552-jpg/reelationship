@@ -2,6 +2,8 @@ import type { Character, Choice, Movie, Profile } from "../app/onboarding/types"
 
 const storageKey = "reelationship:cinematic-draft:v1";
 
+type BrowserDraft = Profile & { step?: number };
+
 export function readDraftText(): string | null {
   try {
     return localStorage.getItem(storageKey);
@@ -10,14 +12,14 @@ export function readDraftText(): string | null {
   }
 }
 
-export function parseDraft(text: string | null): Profile | null {
+export function parseDraft(text: string | null): BrowserDraft | null {
   if (!text) return null;
   try {
-    const draft: Profile | null = JSON.parse(text);
+    const draft: BrowserDraft | null = JSON.parse(text);
     if (
-      Array.isArray(draft?.movies) && draft.movies.length === 4 &&
+      Array.isArray(draft?.movies) && draft.movies.length <= 4 &&
       draft.movies.every((movie: Movie | null) => movie && Number.isSafeInteger(movie.id) && typeof movie.title === "string") &&
-      new Set(draft.movies.map(({ id }) => id)).size === 4 &&
+      new Set(draft.movies.map(({ id }) => id)).size === draft.movies.length &&
       Array.isArray(draft.genres) && draft.genres.every(validChoice) &&
       Array.isArray(draft.directors) && draft.directors.every(validChoice) &&
       Array.isArray(draft.characters) && draft.characters.every(validCharacter) &&
@@ -37,7 +39,7 @@ function validCharacter(character: Character | null) {
   return character && typeof character.id === "string" && typeof character.name === "string";
 }
 
-export function saveDraft(profile: Profile) {
+export function saveDraft(profile: Profile, step?: number) {
   const movies = profile.movies.map((movie) => ({ ...movie, artwork: movie.artwork ?? undefined }));
-  localStorage.setItem(storageKey, JSON.stringify({ ...profile, movies }));
+  localStorage.setItem(storageKey, JSON.stringify({ ...profile, movies, step }));
 }

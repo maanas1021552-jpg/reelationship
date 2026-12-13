@@ -1,5 +1,6 @@
 "use client";
 
+import { MotionConfig, Reorder } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -11,7 +12,7 @@ import type { RatedFilm } from "@/lib/ratings-taste";
 import { ProfileCard } from "../profile-card";
 import { ProfileLookReveal } from "../profile-look-reveal";
 import styles from "../site.module.css";
-import { useEffect, useRef, useState, useSyncExternalStore, useTransition, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, useTransition, type FormEvent, type ReactNode } from "react";
 import { loadProfile, saveProfile } from "./profile-actions";
 import { RatingsPreview } from "./ratings-preview";
 import type { Character, Choice, Credits, Movie, Profile } from "./types";
@@ -81,6 +82,7 @@ function Poster({ movie, eager = false }: { movie: Movie; eager?: boolean }) {
             width={342}
             height={513}
             alt=""
+            draggable={false}
             loading={eager ? "eager" : "lazy"}
             unoptimized
             onError={() => setFailedSources((previous) => [...previous, src])}
@@ -243,10 +245,13 @@ function MoviePicker({ movies, update, letterboxdEnabled, genres, updateGenres }
   return (
     <>
       <p aria-live="polite">{movies.length} of 4 films selected</p>
-      {movies.length > 0 && <ol className={`movie-options ${styles.selectedMovies}`}>
-        {movies.map((movie) => (
+      {movies.length > 0 && <ol className={`movie-options ${styles.selectedMovies}`} aria-label="Selected films">
+        {movies.map((movie, index) => (
           <li key={movie.id}>
-            <MovieTitle movie={movie} />
+            <div className={styles.selectedFilmName}>
+              <span className={styles.filmPosition} aria-hidden="true">{index + 1}</span>
+              <MovieTitle movie={movie} />
+            </div>
             <button type="button" className="button button-outline" onClick={() => update(movies.filter(({ id }) => id !== movie.id))} aria-label={`Remove ${movie.title}`}>Remove</button>
           </li>
         ))}
@@ -372,12 +377,18 @@ function CreditPicker({ profile, update }: { profile: Profile; update: (patch: P
   );
 }
 
-function ProfileEditorPreview({ profile, reviewing, look, nextLook }: {
+function ProfileEditorPreview({ profile, reviewing, look, nextLook, reorderMovies, reorderingDisabled }: {
   profile: Profile;
   reviewing: boolean;
   look?: ProfileLook;
   nextLook?: () => void;
+  reorderMovies: (order: number[]) => boolean;
+  reorderingDisabled: boolean;
 }) {
+  const reorderHelp = useId();
+  const filmStrip = useRef<HTMLOListElement>(null);
+  const [reorderNotice, setReorderNotice] = useState("");
+  const reorderable = profile.movies.length > 1 && !reorderingDisabled;
   const details = [
     ["Genres", profile.genres.map(({ name }) => name).join(", ")],
     ["Directors", profile.directors.map(({ name }) => name).join(", ")],
@@ -394,26 +405,52 @@ function ProfileEditorPreview({ profile, reviewing, look, nextLook }: {
       badge={<span className={styles.profileBadge}>{profile.movies.length} of 4 films</span>}
     >
       <div className={styles.editorFilmStage}>
-        <ol className={styles.editorPosters} aria-label="Your top four films">
-          {Array.from({ length: 4 }, (_, index) => {
-            const movie = profile.movies[index];
-            return (
-              <li key={index}>
-                {movie ? (
-                  <div key={movie.id} className={styles.editorPosterEntry}>
-                    <Poster movie={movie} eager />
-                    <p>{movie.title}</p>
-                    <span>{movie.year}</span>
+        <MotionConfig reducedMotion="user">
+          <Reorder.Group
+            as="ol" axis="x" ref={filmStrip} className={styles.editorPosters}
+            aria-label="Your top four films"
+            values={profile.movies.map(({ id }) => id)}
+            onReorder={(order, moved) => {
+              if (!reorderable || !reorderMovies(order)) return;
+              const movie = profile.movies.find(({ id }) => id === moved);
+              if (movie) setReorderNotice(`${movie.title}, position ${order.indexOf(moved) + 1} of ${order.length}.`);
+            }}
+          >
+            {profile.movies.map((movie) => (
+              <Reorder.Item
+                key={movie.id} value={movie.id} layout="position"
+                className={styles.editorPosterItem} data-reorderable={reorderable}
+                dragListener={reorderable} dragConstraints={filmStrip} dragElastic={0.06} dragMomentum={false}
+                whileDrag={{ scale: 1.04 }}
+                aria-describedby={reorderable ? reorderHelp : undefined}
+                {...(!reorderable && { tabIndex: -1 })}
+              >
+                <div className={styles.editorPosterEntry}>
+                  <Poster movie={movie} eager />
+                  <p>{movie.title}</p>
+                  <span>{movie.year}</span>
+                </div>
+              </Reorder.Item>
+            ))}
+            {Array.from({ length: 4 - profile.movies.length }, (_, offset) => {
+              const slot = profile.movies.length + offset + 1;
+              return (
+                <li key={`empty-${slot}`}>
+                  <div className={styles.editorEmptyPoster} aria-label={`Film slot ${slot} is empty`}>
+                    <span aria-hidden="true">{slot}</span>
                   </div>
-                ) : (
-                  <div className={styles.editorEmptyPoster} aria-label={`Film slot ${index + 1} is empty`}>
-                    <span aria-hidden="true">{index + 1}</span>
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ol>
+                </li>
+              );
+            })}
+          </Reorder.Group>
+        </MotionConfig>
+        {reorderable && (
+          <p className={styles.reorderHint} id={reorderHelp}>
+            Drag posters to reorder.
+            <span className="sr-only"> Press Space to pick up a focused poster, use the Left or Right Arrow to move it, then press Space to drop it. Press Escape to cancel.</span>
+          </p>
+        )}
+        <p className="sr-only" role="status">{reorderNotice}</p>
         {look && <ProfileLookReveal key={look.key} technique={look.technique} />}
       </div>
       {details.length > 0 && (
@@ -443,12 +480,26 @@ function ProfileEditorPreview({ profile, reviewing, look, nextLook }: {
 }
 
 type OnboardingOptions = { letterboxdEnabled: boolean; tmdbEnabled: boolean };
+type EditorState = {
+  profile: Profile;
+  step: number;
+  source: "draft" | "account";
+  draftSaved?: boolean;
+};
 
 function ProfileWizard({ letterboxdEnabled, tmdbEnabled }: OnboardingOptions) {
   const router = useRouter();
   const resumeReview = useSearchParams().get("review") === "1";
-  const [profile, setProfile] = useState(() => parseDraft(readDraftText()) ?? emptyProfile);
-  const [step, setStep] = useState(() => resumeReview && profile.movies.length === 4 ? reviewStep : 0);
+  const [editor, setEditor] = useState<EditorState>(() => {
+    const draft = parseDraft(readDraftText());
+    const { step: savedStep, ...profile } = draft ?? { ...emptyProfile, step: undefined };
+    const restoredStep = typeof savedStep === "number" && Number.isInteger(savedStep) &&
+      savedStep >= 0 && savedStep <= reviewStep ? savedStep : 0;
+    const step = profile.movies.length === 4 ? (resumeReview ? reviewStep : restoredStep) : 0;
+    return { profile, step, source: "draft", draftSaved: draft ? true : undefined };
+  });
+  const currentEditor = useRef(editor);
+  const { profile, step, draftSaved } = editor;
   const [status, setStatus] = useState("");
   const [accountRequired, setAccountRequired] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -461,11 +512,24 @@ function ProfileWizard({ letterboxdEnabled, tmdbEnabled }: OnboardingOptions) {
   }
   const activeIndex = looks.findIndex(({ key }) => key === selection.active);
   const activeLook = looks[activeIndex];
+  const commitEditor = useCallback((next: EditorState, persist = next.source === "draft") => {
+    if (persist) {
+      try {
+        saveDraft(next.profile, next.step);
+        next = { ...next, draftSaved: true };
+      } catch {
+        next = { ...next, draftSaved: false };
+      }
+    }
+    currentEditor.current = next;
+    setEditor(next);
+    return next.draftSaved === true;
+  }, []);
   const catalogIds = profile.movies.filter((movie) =>
     movie.originalHindi === undefined ||
     (!movie.poster && (tmdbEnabled || movie.artwork === undefined)) ||
     (tmdbEnabled && needsProfileBackdrop(movie)))
-    .map(({ id }) => id).join(",");
+    .map(({ id }) => id).sort((a, b) => a - b).join(",");
 
   useEffect(() => {
     if (!catalogIds) return;
@@ -476,45 +540,48 @@ function ProfileWizard({ letterboxdEnabled, tmdbEnabled }: OnboardingOptions) {
       const { movies }: { movies: Movie[] } = await response.json();
       const byId = new Map(movies.map((movie) => [movie.id, movie]));
       if (controller.signal.aborted) return;
-      setProfile((current) => ({
-        ...current,
-        movies: current.movies.map((movie) => {
-          const fresh = byId.get(movie.id);
-          if (!fresh) return movie;
-          return {
-            ...movie,
-            originalHindi: movie.originalHindi ?? fresh.originalHindi,
-            poster: movie.poster || fresh.poster,
-            backdrop: movie.backdrop === undefined ? fresh.backdrop ?? null : movie.backdrop,
-            artwork: movie.artwork === undefined && !movie.poster ? fresh.artwork ?? null : movie.artwork,
-          };
-        }),
-      }));
+      const current = currentEditor.current;
+      const moviesWithArtwork = current.profile.movies.map((movie) => {
+        const fresh = byId.get(movie.id);
+        if (!fresh) return movie;
+        return {
+          ...movie,
+          originalHindi: movie.originalHindi ?? fresh.originalHindi,
+          poster: movie.poster || fresh.poster,
+          backdrop: movie.backdrop === undefined ? fresh.backdrop ?? null : movie.backdrop,
+          artwork: movie.artwork === undefined && !movie.poster ? fresh.artwork ?? null : movie.artwork,
+        };
+      });
+      commitEditor({ ...current, profile: { ...current.profile, movies: moviesWithArtwork } }, false);
     }).catch(() => { /* Keep the existing selection if catalog data is unavailable. */ });
     return () => controller.abort();
-  }, [catalogIds]);
+  }, [catalogIds, commitEditor]);
 
   function update(patch: Partial<Profile>) {
-    setProfile((current) => ({ ...current, ...patch }));
+    const current = currentEditor.current;
+    commitEditor({ ...current, profile: { ...current.profile, ...patch } });
     setStatus("");
   }
 
+  function reorderMovies(order: number[]) {
+    const movies = currentEditor.current.profile.movies;
+    const byId = new Map(movies.map((movie) => [movie.id, movie]));
+    const reordered = order.map((id) => byId.get(id)).filter((movie) => movie !== undefined);
+    if (reordered.length !== order.length || reordered.length !== movies.length) return false;
+    update({ movies: reordered });
+    return true;
+  }
+
   function goTo(next: number) {
-    setStep(next);
+    commitEditor({ ...currentEditor.current, step: next });
     setStatus("");
     setAccountRequired(false);
     requestAnimationFrame(() => heading.current?.focus());
   }
 
   function saveBrowserDraft() {
-    try {
-      saveDraft(profile);
-      setStatus("Profile draft saved in this browser.");
-      return true;
-    } catch {
-      setStatus("This browser could not save your profile draft.");
-      return false;
-    }
+    setStatus("");
+    return commitEditor({ ...currentEditor.current, source: "draft" });
   }
 
   function syncProfile(operation: "load" | "save") {
@@ -524,8 +591,8 @@ function ProfileWizard({ letterboxdEnabled, tmdbEnabled }: OnboardingOptions) {
       try {
         const result = operation === "load" ? await loadProfile() : await saveProfile(profile);
         if (result.profile) {
-          setProfile(result.profile);
-          goTo(reviewStep);
+          commitEditor({ profile: result.profile, step: reviewStep, source: "account" });
+          requestAnimationFrame(() => heading.current?.focus());
         }
         setStatus(result.message);
         setAccountRequired(Boolean(result.accountRequired));
@@ -561,6 +628,8 @@ function ProfileWizard({ letterboxdEnabled, tmdbEnabled }: OnboardingOptions) {
           profile={profile}
           reviewing={step === reviewStep}
           look={activeLook}
+          reorderMovies={reorderMovies}
+          reorderingDisabled={pending}
           nextLook={looks.length > 1
             ? () => setSelection({ keys: lookKeys, active: looks[(activeIndex + 1) % looks.length].key })
             : undefined}
@@ -572,14 +641,19 @@ function ProfileWizard({ letterboxdEnabled, tmdbEnabled }: OnboardingOptions) {
           <progress value={step + 1} max={steps.length} aria-label="Profile setup progress" aria-describedby="profile-step-count" />
         </div>
         <h2 id="onboarding-step" ref={heading} tabIndex={-1}>{steps[step]}</h2>
-        {step === 0 && <p className="muted">Pick four films in the order you want them to appear.</p>}
+        {step === 0 && <p className="muted">Pick four films and arrange them in your favorite order.</p>}
         {step === 0 && <div className="onboarding-actions">
           <button className="button button-outline" disabled={pending} onClick={() => syncProfile("load")}>Load saved profile</button>
         </div>}
         {step > 0 && step < reviewStep && <p className="muted">Optional. You can continue without adding anything here.</p>}
         {step === reviewStep && <p className="muted">Check your films and preferences before saving.</p>}
+        {draftSaved !== undefined && (
+          <p className="step-count" role="status">
+            {draftSaved ? "Profile draft saved in this browser." : "This browser could not save your profile draft."}
+          </p>
+        )}
         {panels[step]}
-        {activeLook && step !== reviewStep && (
+        {profile.movies.length > 0 && step !== reviewStep && (
           <a className={`button button-outline ${styles.mobilePreviewLink}`} href="#profile-preview">View your profile preview</a>
         )}
         <div className="onboarding-actions">
@@ -587,6 +661,7 @@ function ProfileWizard({ letterboxdEnabled, tmdbEnabled }: OnboardingOptions) {
           {step < reviewStep
             ? <button className="button button-primary" disabled={pending || (step === 0 && profile.movies.length !== 4)} onClick={() => goTo(step + 1)}>{step + 1 === reviewStep ? "Review profile" : "Continue"}</button>
             : <>
+              <button className="button button-outline" disabled={pending} onClick={() => goTo(0)}>Edit top four</button>
               <button className="button button-primary" disabled={pending} onClick={() => syncProfile("save")}>Save private profile</button>
               <button className="button button-outline" disabled={pending} onClick={saveBrowserDraft}>Save draft on this device</button>
             </>}

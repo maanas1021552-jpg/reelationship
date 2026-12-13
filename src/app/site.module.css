@@ -388,6 +388,9 @@
 .starterFilms ul { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-start: .625rem; }
 .starterFilms li { max-width: 100%; }
 .selectedMovies:global(.movie-options) > li { grid-template-columns: minmax(0, 1fr) auto; }
+.selectedFilmName { display: flex; align-items: baseline; gap: .5rem; }
+.filmPosition { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+
 .editorFilmStage {
   --editor-film-gap: clamp(.4rem, 1.1vw, .875rem);
   position: relative;
@@ -400,6 +403,11 @@
   gap: var(--editor-film-gap);
 }
 .editorPosters li { min-width: 0; }
+.editorPosterItem { position: relative; border-radius: .4375rem; }
+.editorPosterItem[data-reorderable="true"] { cursor: grab; touch-action: pan-y; user-select: none; }
+.editorPosterItem[data-reorderable="true"]:active { cursor: grabbing; }
+.editorPosterItem:focus-visible { outline-color: var(--look-accent, var(--movie-ink)); }
+.reorderHint { margin-block-start: .55rem; color: var(--movie-muted); font-size: .8125rem; }
 .editorPosterEntry { font-size: .8rem; line-height: 1.25; overflow-wrap: anywhere; }
 .editorPosterEntry p { margin-top: .45rem; font-weight: 600; }
 .editorPosterEntry > span { display: block; margin-top: .2rem; color: var(--movie-muted); font-size: .72rem; }

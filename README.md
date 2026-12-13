@@ -24,7 +24,7 @@ npm run build
 
 ## Milestone 2 · Movie search and onboarding
 
-The landing page opens the profile builder at `/onboarding`. The live profile card fills with your posters and preferences as you add them. Pick four distinct films using movie search or a Letterboxd export, then optionally add genres, characters, directors, and prompts. The review step shows the same card alongside the private-save and browser-draft actions.
+The landing page opens the profile builder at `/onboarding`. The live profile card fills with your posters and preferences as you add them. Pick four distinct films using movie search or a Letterboxd export. Drag the posters directly on the card to reorder them. With the keyboard, press Space on a focused poster, move it with the Left or Right Arrow, and press Space to drop it. Guest edits and progress are saved in this browser, including unfinished lists. You can optionally add genres, characters, directors, and prompts. Review shows the same card with actions to edit your top four, save to your account, or save a browser draft.
 
 ### Movie catalog
 
