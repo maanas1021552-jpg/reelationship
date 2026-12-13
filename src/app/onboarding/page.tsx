@@ -3,13 +3,14 @@ import Image from "next/image";
 import { Suspense } from "react";
 import { Onboarding } from "./onboarding";
 import { usesTmdb } from "@/lib/movie-catalog";
+import styles from "../site.module.css";
 
 export const metadata: Metadata = { title: "Build Your Cinematic Profile" };
 
 export default function OnboardingPage() {
   const tmdbEnabled = usesTmdb();
   return (
-    <main id="main" className="shell section workspace flex-1" tabIndex={-1}>
+    <main id="main" className={`shell section workspace flex-1 ${styles.editorWorkspace}`} tabIndex={-1}>
       <h1>Your cinematic profile.</h1>
       <Suspense fallback={<p className="workspace-status" role="status">Loading profile builder…</p>}>
         <Onboarding

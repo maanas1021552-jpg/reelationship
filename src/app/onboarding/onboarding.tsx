@@ -6,6 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { letterboxdUsername } from "@/lib/letterboxd-import";
 import { parseDraft, readDraftText, saveDraft } from "@/lib/profile-draft";
 import type { RatedFilm } from "@/lib/ratings-taste";
+import { ProfileCard } from "../profile-card";
+import styles from "../site.module.css";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition, type FormEvent, type ReactNode } from "react";
 import { loadProfile, saveProfile } from "./profile-actions";
 import { RatingsPreview } from "./ratings-preview";
@@ -56,7 +58,7 @@ function useMovieData<T>() {
   return { data, load, pending, error };
 }
 
-function Poster({ movie }: { movie: Movie }) {
+function Poster({ movie, eager = false }: { movie: Movie; eager?: boolean }) {
   const [failedSources, setFailedSources] = useState<string[]>([]);
   const artwork = movie.artwork;
   const tmdb = typeof movie.poster === "string" && /^\/[\w-]+\.(jpe?g|png|webp)$/i.test(movie.poster)
@@ -71,7 +73,15 @@ function Poster({ movie }: { movie: Movie }) {
     <div className="movie-artwork">
       <div className={`onboarding-poster${logo ? " onboarding-poster-logo" : ""}`} aria-hidden="true">
         {src ? (
-          <Image src={src} width={342} height={513} alt="" unoptimized onError={() => setFailedSources((previous) => [...previous, src])} />
+          <Image
+            src={src}
+            width={342}
+            height={513}
+            alt=""
+            loading={eager ? "eager" : "lazy"}
+            unoptimized
+            onError={() => setFailedSources((previous) => [...previous, src])}
+          />
         ) : <span>{movie.title}</span>}
       </div>
       {commons && src === artwork.src && (
@@ -230,10 +240,9 @@ function MoviePicker({ movies, update, letterboxdEnabled, genres, updateGenres }
   return (
     <>
       <p aria-live="polite">{movies.length} of 4 films selected</p>
-      {movies.length > 0 && <ol className="movie-options">
+      {movies.length > 0 && <ol className={`movie-options ${styles.selectedMovies}`}>
         {movies.map((movie) => (
           <li key={movie.id}>
-            <Poster movie={movie} />
             <MovieTitle movie={movie} />
             <button type="button" className="button button-outline" onClick={() => update(movies.filter(({ id }) => id !== movie.id))} aria-label={`Remove ${movie.title}`}>Remove</button>
           </li>
@@ -337,23 +346,58 @@ function CreditPicker({ profile, update }: { profile: Profile; update: (patch: P
   );
 }
 
-function Review({ profile }: { profile: Profile }) {
+function ProfileEditorPreview({ profile, reviewing }: { profile: Profile; reviewing: boolean }) {
   const details = [
     ["Genres", profile.genres.map(({ name }) => name).join(", ")],
-    ["Characters", profile.characters.map(({ name }) => name).join(", ")],
     ["Directors", profile.directors.map(({ name }) => name).join(", ")],
     ["My movie hot take", profile.hotTake.trim()],
+    ["Characters", profile.characters.map(({ name }) => name).join(", ")],
     ["My ideal movie night", profile.movieNight.trim()],
-  ].filter(([, value]) => value);
+  ].filter(([, value], index) => value || (!reviewing && index < 3));
 
   return (
-    <article className="profile-card" aria-label="Your cinematic profile preview">
-      <h3>Your top four films</h3>
-      <ol className="poster-grid">
-        {profile.movies.map((movie) => <li key={movie.id}><Poster movie={movie} /><p><MovieTitle movie={movie} /></p></li>)}
+    <ProfileCard
+      label={reviewing ? "Profile review" : "Live profile preview"}
+      title="Your top four"
+      badge={<span className={styles.profileBadge}>{profile.movies.length} of 4 films</span>}
+    >
+      <ol className={styles.editorPosters} aria-label="Your top four films">
+        {Array.from({ length: 4 }, (_, index) => {
+          const movie = profile.movies[index];
+          return (
+            <li key={index}>
+              {movie ? (
+                <div key={movie.id} className={styles.editorPosterEntry}>
+                  <Poster movie={movie} eager />
+                  <p>{movie.title}</p>
+                  <span>{movie.year}</span>
+                </div>
+              ) : (
+                <div className={styles.editorEmptyPoster} aria-label={`Film slot ${index + 1} is empty`}>
+                  <span aria-hidden="true">{index + 1}</span>
+                </div>
+              )}
+            </li>
+          );
+        })}
       </ol>
-      {details.length > 0 && <dl className="review-details">{details.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
-    </article>
+      {details.length > 0 && (
+        <dl className={`${styles.assemblyPreferences} ${styles.editorPreferences}`}>
+          {details.map(([label, value]) => (
+            <div key={label} data-filled={Boolean(value)}>
+              <dt>{label}</dt>
+              <dd>{value ? <span>{value}</span> : <span className="sr-only">Not added yet</span>}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {reviewing && (
+        <div className={styles.profileReviewNote}>
+          <strong>Ready to save</strong>
+          <span>Keep a draft on this device or save privately to your account.</span>
+        </div>
+      )}
+    </ProfileCard>
   );
 }
 
@@ -452,43 +496,48 @@ function ProfileWizard({ letterboxdEnabled, tmdbEnabled }: OnboardingOptions) {
       <label htmlFor="movie-night">My ideal movie night</label>
       <textarea id="movie-night" rows={3} maxLength={280} value={profile.movieNight} onChange={(event) => update({ movieNight: event.target.value })} />
     </div>,
-    <Review key="review" profile={profile} />,
   ];
 
   return (
-    <section aria-labelledby="onboarding-step" className="workspace-panel">
-      <div className="onboarding-progress">
-        <p className="step-count" id="profile-step-count">Step {step + 1} of {steps.length}</p>
-        <progress value={step + 1} max={steps.length} aria-label="Profile setup progress" aria-describedby="profile-step-count" />
+    <div className={styles.profileEditor}>
+      <div className={styles.editorPreview}>
+        <ProfileEditorPreview profile={profile} reviewing={step === reviewStep} />
       </div>
-      <h2 id="onboarding-step" ref={heading} tabIndex={-1}>{steps[step]}</h2>
-      {step === 0 && <p className="muted">Pick four films in the order you want them to appear.</p>}
-      {step === 0 && <div className="onboarding-actions">
-        <button className="button button-outline" disabled={pending} onClick={() => syncProfile("load")}>Load saved profile</button>
-      </div>}
-      {step > 0 && step < reviewStep && <p className="muted">Optional. You can continue without adding anything here.</p>}
-      {panels[step]}
-      <div className="onboarding-actions">
-        {step > 0 && <button className="button button-outline" disabled={pending} onClick={() => goTo(step - 1)}>Back</button>}
-        {step < reviewStep
-          ? <button className="button button-primary" disabled={pending || (step === 0 && profile.movies.length !== 4)} onClick={() => goTo(step + 1)}>{step + 1 === reviewStep ? "Review profile" : "Continue"}</button>
-          : <>
-            <button className="button button-primary" disabled={pending} onClick={() => syncProfile("save")}>Save private profile</button>
-            <button className="button button-outline" disabled={pending} onClick={saveBrowserDraft}>Save draft on this device</button>
-          </>}
-      </div>
-      {pending && <p role="status">Connecting to your account…</p>}
-      {status && <p role="status">{status}</p>}
-      {accountRequired && (
-        <div>
-          {step === reviewStep ? (
-            <button className="button button-outline" type="button" onClick={() => {
-              if (saveBrowserDraft()) router.push("/account");
-            }}>Save draft and go to account</button>
-          ) : <Link className="button button-outline" href="/account">Go to account</Link>}
+      <section aria-labelledby="onboarding-step" className={`workspace-panel ${styles.editorControls}`}>
+        <div className="onboarding-progress">
+          <p className="step-count" id="profile-step-count">Step {step + 1} of {steps.length}</p>
+          <progress value={step + 1} max={steps.length} aria-label="Profile setup progress" aria-describedby="profile-step-count" />
         </div>
-      )}
-    </section>
+        <h2 id="onboarding-step" ref={heading} tabIndex={-1}>{steps[step]}</h2>
+        {step === 0 && <p className="muted">Pick four films in the order you want them to appear.</p>}
+        {step === 0 && <div className="onboarding-actions">
+          <button className="button button-outline" disabled={pending} onClick={() => syncProfile("load")}>Load saved profile</button>
+        </div>}
+        {step > 0 && step < reviewStep && <p className="muted">Optional. You can continue without adding anything here.</p>}
+        {step === reviewStep && <p className="muted">Check your films and preferences before saving.</p>}
+        {panels[step]}
+        <div className="onboarding-actions">
+          {step > 0 && <button className="button button-outline" disabled={pending} onClick={() => goTo(step - 1)}>Back</button>}
+          {step < reviewStep
+            ? <button className="button button-primary" disabled={pending || (step === 0 && profile.movies.length !== 4)} onClick={() => goTo(step + 1)}>{step + 1 === reviewStep ? "Review profile" : "Continue"}</button>
+            : <>
+              <button className="button button-primary" disabled={pending} onClick={() => syncProfile("save")}>Save private profile</button>
+              <button className="button button-outline" disabled={pending} onClick={saveBrowserDraft}>Save draft on this device</button>
+            </>}
+        </div>
+        {pending && <p role="status">Connecting to your account…</p>}
+        {status && <p role="status">{status}</p>}
+        {accountRequired && (
+          <div>
+            {step === reviewStep ? (
+              <button className="button button-outline" type="button" onClick={() => {
+                if (saveBrowserDraft()) router.push("/account");
+              }}>Save draft and go to account</button>
+            ) : <Link className="button button-outline" href="/account">Go to account</Link>}
+          </div>
+        )}
+      </section>
+    </div>
   );
 }
 

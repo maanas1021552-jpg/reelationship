@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CinematicProfile } from "./cinematic-profile";
 import { LandingMotion } from "./scroll-motion";
+import { ProfileWalkthrough } from "./profile-walkthrough";
 import styles from "./site.module.css";
 
 export default function Home() {
@@ -20,11 +21,7 @@ export default function Home() {
 
       <section className={`shell ${styles.how}`} id="how-it-works" aria-labelledby="how-title" tabIndex={-1}>
         <h2 id="how-title" data-reveal>How it works</h2>
-        <ol className={styles.steps} data-reveal-steps>
-          <li><h3>Pick your four</h3><p>Search for your favorite films or bring your top four over from Letterboxd.</p></li>
-          <li><h3>Make it personal</h3><p>Add a favorite director, character, or film opinion you’ll happily defend.</p></li>
-          <li><h3>Save your profile</h3><p>Keep a draft on this device or sign in to save your profile privately to your account.</p></li>
-        </ol>
+        <ProfileWalkthrough />
       </section>
 
       <section className={`shell ${styles.matchSection}`} id="compatibility" aria-labelledby="compatibility-title" tabIndex={-1}>

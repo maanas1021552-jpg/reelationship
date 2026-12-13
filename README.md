@@ -15,7 +15,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. Scroll past the four posters to see the progress line, the poster zoom, and the section reveals. Choose **Build your profile** to open onboarding or **Compare film tastes** to see the fictional comparison example. At a narrow viewport, use the **Menu** button to check the navigation and confirm the posters fit without horizontal scrolling. Use Tab and Enter to test the skip link and navigation.
+Open http://localhost:3000 and choose **See how it works**. Scroll through the three steps and watch the profile preview update beside them. Choose **Build your profile** to open onboarding or **Compare film tastes** to see the fictional comparison example. At a narrow viewport, the previews appear below each step. Use Tab and Enter to test the skip link and navigation.
 
 ```sh
 npm run lint
@@ -24,7 +24,7 @@ npm run build
 
 ## Milestone 2 · Movie search and onboarding
 
-The landing page opens the profile builder at `/onboarding`. Pick four distinct films using movie search, then optionally add genres, characters and directors from your selected films, and movie prompts. Review the profile and explicitly save a draft to return to it in the same browser. The draft stays in browser storage.
+The landing page opens the profile builder at `/onboarding`. The live profile card fills with your posters and preferences as you add them. Pick four distinct films using movie search or a Letterboxd export, then optionally add genres, characters, directors, and prompts. The review step shows the same card alongside the private-save and browser-draft actions.
 
 ### Movie catalog
 
@@ -55,7 +55,7 @@ The [SQL access checks](supabase/tests/private_cinematic_profiles.sql) can run a
 
 ### Film artwork
 
-The sample profile uses archival posters marked public domain in the United States on Wikimedia Commons. The homepage zooms the artwork inside the four stationary poster frames as you scroll. The progress line tracks the page, and the steps and match example reveal once. Reduced motion shows the complete page without animation.
+The sample profile uses archival posters marked public domain in the United States on Wikimedia Commons. On larger screens, scrolling adds preferences and a private-save summary to the same pinned profile, while its four posters stay in place. With reduced motion, each example appears inline with its step and the page uses no animated reveals.
 
 - [His Girl Friday](https://commons.wikimedia.org/wiki/File:His_Girl_Friday_(1940_poster).jpg)
 - [The General](https://commons.wikimedia.org/wiki/File:The_general_movie_poster.jpg)

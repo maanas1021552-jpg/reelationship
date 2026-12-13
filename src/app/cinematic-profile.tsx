@@ -14,24 +14,30 @@ export function CinematicProfile({ eager = false }: { eager?: boolean }) {
         <p>Sample profile</p>
         <h2>Maya, 28</h2>
       </header>
-      <ol className="sample-film-strip" aria-label="Maya’s top four films">
-        {films.map(({ title, year, poster }) => (
-          <li key={poster}>
-            <div className="sample-poster">
-              <Image
-                src={`/posters/${poster}.jpg`}
-                alt=""
-                fill
-                loading={eager ? "eager" : "lazy"}
-                sizes="(max-width: 560px) 45vw, (max-width: 900px) 23vw, 150px"
-              />
-            </div>
-            <p>{title}</p>
-            <span>{year}</span>
-          </li>
-        ))}
-      </ol>
+      <FavoriteFilms eager={eager} />
       <blockquote>“Give me a quiet ending that stays with me for days.”</blockquote>
     </article>
+  );
+}
+
+export function FavoriteFilms({ eager = false }: { eager?: boolean }) {
+  return (
+    <ol className="sample-film-strip" aria-label="Maya’s top four films">
+      {films.map(({ title, year, poster }) => (
+        <li key={poster}>
+          <div className="sample-poster">
+            <Image
+              src={`/posters/${poster}.jpg`}
+              alt=""
+              fill
+              loading={eager ? "eager" : "lazy"}
+              sizes="(max-width: 560px) 45vw, (max-width: 900px) 23vw, 150px"
+            />
+          </div>
+          <p>{title}</p>
+          <span>{year}</span>
+        </li>
+      ))}
+    </ol>
   );
 }
