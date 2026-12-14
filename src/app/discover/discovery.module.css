@@ -35,6 +35,7 @@
 .genres { color: var(--movie-muted); font-size: .875rem; }
 .alignment { overflow-wrap: anywhere; }
 .alignment > p + p { color: var(--muted); }
+.likeForm select { width: 100%; max-width: 25rem; }
 .safety { border-block-start: 1px solid var(--line); }
 .report { margin-block-start: var(--space-3); }
 .report label { display: grid; gap: .5rem; }

@@ -118,11 +118,15 @@ export async function updateDiscovery(_previous: DiscoveryResult | null, form: F
         await recordDisplay(supabase, exposure, card);
       }
       const reason = form.get("reason");
-      const { data, error } = await supabase.rpc("respond_to_discovery", {
-        card,
-        response: intent,
-        report_reason: intent === "report" && typeof reason === "string" ? reason : null,
-      });
+      const film = form.get("film");
+      const filmId = typeof film === "string" && /^\d+$/.test(film) ? Number(film) : 0;
+      const { data, error } = intent === "like" && Number.isSafeInteger(filmId) && filmId > 0
+        ? await supabase.rpc("like_discovery_film", { card, film: filmId })
+        : await supabase.rpc("respond_to_discovery", {
+          card,
+          response: intent,
+          report_reason: intent === "report" && typeof reason === "string" ? reason : null,
+        });
       message = error ? "Could not save your response. Refresh and try again." : responseMessages[data];
     }
   }

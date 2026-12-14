@@ -116,11 +116,18 @@ function ActiveDiscovery({ state, submit, pending }: FormControls & { state: Ext
                   {candidate.shared.length > 0 && <p>You share {candidate.shared.join(", ")}.</p>}
                 </div>
               )}
-              <form action={submit} className="onboarding-actions">
+              <form action={submit} className={`movie-search ${styles.likeForm}`}>
                 <input type="hidden" name="card" value={candidate.id} />
                 {candidate.exposure && <input type="hidden" name="exposure" value={candidate.exposure} />}
-                <button className="button button-outline" name="intent" value="pass" disabled={pending}>Pass</button>
-                <button className="button button-primary" name="intent" value="like" disabled={pending}>Like profile</button>
+                <label htmlFor="like-film">Like a specific film (optional)</label>
+                <select id="like-film" name="film" defaultValue="">
+                  <option value="">Choose a film</option>
+                  {candidate.movies.map((movie) => <option key={movie.id} value={movie.id}>{movie.title}</option>)}
+                </select>
+                <div className="onboarding-actions">
+                  <button className="button button-outline" name="intent" value="pass" disabled={pending}>Pass</button>
+                  <button className="button button-primary" name="intent" value="like" disabled={pending}>Like profile</button>
+                </div>
               </form>
               <SafetyOptions id={candidate.id} submit={submit} pending={pending} />
             </div>
@@ -134,6 +141,7 @@ function ActiveDiscovery({ state, submit, pending }: FormControls & { state: Ext
                 <li key={match.id}>
                   <h3>{match.name}</h3>
                   <p>{match.movies.map(({ title }) => title).join(" · ")}</p>
+                  <Link className="button button-outline" href={`/messages?with=${match.id}`} aria-label={`Open chat with ${match.name}`}>Open chat</Link>
                   <SafetyOptions id={match.id} submit={submit} pending={pending} />
                 </li>
               ))}

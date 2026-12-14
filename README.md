@@ -106,7 +106,7 @@ on conflict (user_id) do nothing;
 
 Each invited tester signs in, saves a profile with four films, and opens `/discover`. Joining the beta shares their chosen display name, top four films, and selected genres with other participating accounts. Saving new films or genres updates the shared card while they are opted in. Pausing discovery or deleting the saved profile hides the card. A deleted and recreated profile requires a fresh opt-in.
 
-With two invited accounts in separate browser profiles, check that a single like creates no match, reciprocal likes show the match for both accounts, and a block removes it for both. Use another test pair to check **Report and block**. The feed ranks up to 100 eligible unseen cards using the existing weighted model with the shared films and genres. Accounts must have a confirmed email and an 18+ self-attestation. The beta has no messaging.
+With two invited accounts in separate browser profiles, check that a single like creates no match, reciprocal likes show the match for both accounts, and a block removes it for both. Use another test pair to check **Report and block**. The feed ranks up to 100 eligible unseen cards using the existing weighted model with the shared films and genres. Accounts must have a confirmed email and an 18+ self-attestation.
 
 Project operators can view the private moderation queue in SQL Editor and set `reviewed_at` after resolving each report. Removing a member revokes access and clears their likes and passes. Blocks and reports survive membership revocation and are removed if either account is deleted.
 
@@ -122,3 +122,15 @@ Keep the beta invite-only while running the [discovery SQL checks](supabase/test
 ## Discovery analytics and model evaluation
 
 The consent-based measurement pipeline adds private SQL views for the discovery funnel, next-week retention, and exposure concentration. The offline Python evaluation compares two existing rankers with logistic regression on a chronological, pair-separated holdout. Run `python3 analytics/evaluate.py` for a reproducible synthetic demonstration or follow the [analytics setup and methodology](analytics/README.md) to evaluate a private beta export.
+
+## Milestone 6 · Conversations and shared movie picks
+
+Apply the [conversations migration](supabase/migrations/20261213180000_match_conversations.sql) after the Discovery and analytics migrations. Add two confirmed test accounts to the invite-only beta using the setup above. Use a separate browser profile for each account so both sessions stay signed in.
+
+1. Save a private profile with four films on each account. Opt both accounts in from **Discovery**.
+2. From the first account, choose a film on the other person’s card and click **Like profile**. From the second account, like back. Click **Open chat** from each account’s match list. The person whose film was liked sees the film as a conversation starter.
+3. Send a message from one account and reply from the other. An open chat refreshes every four seconds while its browser tab is visible.
+4. Under **Pick a movie together**, vote on one of the three films on each account. Each choice is hidden from the other person until both have voted. When the choices agree, both see the shared pick. Either person can change their vote.
+5. Check **Manage this match**. Blocking or reporting immediately removes the conversation from both accounts on the next refresh. Unmatching closes the conversation, deletes its messages and votes, and keeps the pair out of each other’s feed. Pausing Discovery also hides the conversation, with access restored if both people remain eligible when they rejoin.
+
+Conversations are text-only. The page shows the latest 60 messages. Message text stays in the private conversation schema and is excluded from product analytics. Use the [conversation SQL checks](supabase/tests/match_conversations.sql) against a disposable database to verify authorization, film-specific likes, message retries, private votes, blocking, and deletion.
